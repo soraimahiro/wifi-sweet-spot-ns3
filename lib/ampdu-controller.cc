@@ -1,6 +1,7 @@
 #include "ampdu-controller.h"
 
 #include <algorithm>
+#include <cctype>
 #include <utility>
 
 namespace sweetspot
@@ -215,6 +216,24 @@ CreateController(const std::string& name, const ControllerParams& params)
     if (name == "four-delay")
     {
         return std::make_unique<FourDelayController>(params);
+    }
+    if (name.rfind("fixed-", 0) == 0 && name.size() > 6)
+    {
+        std::string numStr = name.substr(6);
+        uint32_t multiplier = 1;
+        if (!numStr.empty() && (numStr.back() == 'k' || numStr.back() == 'K'))
+        {
+            multiplier = 1000;
+            numStr.pop_back();
+        }
+        if (!numStr.empty() &&
+            std::all_of(numStr.begin(), numStr.end(), [](unsigned char c) { return std::isdigit(c); }))
+        {
+            const uint64_t bytes = std::stoull(numStr) * multiplier;
+            const uint32_t clamped =
+                static_cast<uint32_t>(std::min<uint64_t>(bytes, params.maxAmpdu));
+            return std::make_unique<FixedController>(name, clamped);
+        }
     }
     return nullptr;
 }

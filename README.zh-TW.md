@@ -62,6 +62,7 @@ topology 2、沒有影片串流）。它建立 ns-3 物件的順序和 v199 完�
 | `--algo` | 論文 | v199 的參數 |
 |---|---|---|
 | `noagg` | 不聚合 | `--rateAPsWithAMPDUenabled=0.0` |
+| `fixed-<N>` | 靜態固定上限（如 `fixed-8000`、`fixed-16000`、`fixed-8k`） | — |
 | `always` | 一直聚合 | `--rateAPsWithAMPDUenabled=1.0 --aggregationDynamicAlgorithm=0` |
 | `m1` | Method #1（論文正文）：對稱線性降（`stepAdjustAmpdu`）、線性升（`stepAdjustAmpdu`） | — |
 | `m1-orig` | Method #1（v199 原版程式）：非對稱降（10 x `stepAdjustAmpdu`）、線性升（`stepAdjustAmpdu`） | `--aggregationDynamicAlgorithm=1 --methodAdjustAmpdu=0` |
@@ -156,3 +157,11 @@ PR #1 的四筆延遲歷史控制器與對稱線性基準保留於獨立程式
 `noagg`、`always`、`m1`、`m2`。`legacy/cc/` 原始參考程式保持不變。
 `plot_fig2.py --study-dir <results> --run <RngRun>` 可繪製配對實驗，
 不帶參數時仍產出原論文實驗的合併圖及個別子圖。
+
+| 演算法 | TCP 平均吞吐量 (Mbps) | VoIP 平均延遲 (ms) | VoIP 最大延遲 (ms) |
+| --- | --- | --- | --- |
+| 不聚合 (`noagg`) | 13.43 | 6.11 | 32.2 |
+| 一直聚合 (`always`) | 23.08 | 10.68 | 64.8 |
+| Method #1 程式原版 (`m1-orig`, -30k/+3k)* | 17.2 | 6.2 | 30.0 |
+| Method #1 論文版 (`m1`, ±3k) | 19.03 | 6.38 | 32.8 |
+| Four-Delay (`four-delay`, ±3k+煞車) | 19.03 | 6.42 | 28.6 |

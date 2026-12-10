@@ -34,6 +34,8 @@ T_CRIT_95 = {
 
 PRESET_LABELS = {
     "test411": ("No-Agg (noagg)", "#1f77b4", "o"),
+    "test_fixed8k": ("Fixed 8k (fixed-8000)", "#17becf", "p"),
+    "test_fixed16k": ("Fixed 16k (fixed-16000)", "#bcbd22", "h"),
     "test412": ("Always-Agg (always)", "#d62728", "s"),
     "test431": ("Method #1 ±3k (m1)", "#2ca02c", "^"),
     "test431_orig": ("Method #1 v199 -30k/+3k (m1-orig)", "#8c564b", "v"),

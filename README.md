@@ -62,6 +62,7 @@ in the same order as v199, so for the same `RngRun` it writes exactly the same
 | `--algo` | Paper | v199 parameters |
 |---|---|---|
 | `noagg` | No aggregation | `--rateAPsWithAMPDUenabled=0.0` |
+| `fixed-<N>` | Static fixed cap (e.g., `fixed-8000`, `fixed-16000`, `fixed-8k`) | — |
 | `always` | Aggregation always active | `--rateAPsWithAMPDUenabled=1.0 --aggregationDynamicAlgorithm=0` |
 | `m1` | Method #1 (paper text): symmetric linear decrease (`stepAdjustAmpdu`), linear increase (`stepAdjustAmpdu`) | — |
 | `m1-orig` | Method #1 (v199 code): asymmetric decrease (10 x `stepAdjustAmpdu`), linear increase (`stepAdjustAmpdu`) | `--aggregationDynamicAlgorithm=1 --methodAdjustAmpdu=0` |
