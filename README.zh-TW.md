@@ -63,8 +63,10 @@ topology 2、沒有影片串流）。它建立 ns-3 物件的順序和 v199 完�
 |---|---|---|
 | `noagg` | 不聚合 | `--rateAPsWithAMPDUenabled=0.0` |
 | `always` | 一直聚合 | `--rateAPsWithAMPDUenabled=1.0 --aggregationDynamicAlgorithm=0` |
-| `m1` | Method #1：線性降（10 x `stepAdjustAmpdu`）、線性升（`stepAdjustAmpdu`） | `--aggregationDynamicAlgorithm=1 --methodAdjustAmpdu=0` |
+| `m1` | Method #1（論文正文）：對稱線性降（`stepAdjustAmpdu`）、線性升（`stepAdjustAmpdu`） | — |
+| `m1-orig` | Method #1（v199 原版程式）：非對稱降（10 x `stepAdjustAmpdu`）、線性升（`stepAdjustAmpdu`） | `--aggregationDynamicAlgorithm=1 --methodAdjustAmpdu=0` |
 | `m2` | Method #2：達到或超過預算時 x `m2Decrease`，低於預算時 x `m2Increase` | `--aggregationDynamicAlgorithm=1 --methodAdjustAmpdu=3` |
+| `four-delay` | 4 筆歷史最小平方法斜率趨勢煞車 + 對稱 ±`stepAdjustAmpdu` | — |
 
 預設值是 `--m2Increase=2.0 --m2Decrease=0.618`（和 v199 相同）。注意：論文
 Fig. 4-7 的 Method #2 曲線（`test521.sh`）用的是 v199b11，也就是

@@ -63,8 +63,10 @@ in the same order as v199, so for the same `RngRun` it writes exactly the same
 |---|---|---|
 | `noagg` | No aggregation | `--rateAPsWithAMPDUenabled=0.0` |
 | `always` | Aggregation always active | `--rateAPsWithAMPDUenabled=1.0 --aggregationDynamicAlgorithm=0` |
-| `m1` | Method #1: linear decrease (10 x `stepAdjustAmpdu`), linear increase (`stepAdjustAmpdu`) | `--aggregationDynamicAlgorithm=1 --methodAdjustAmpdu=0` |
+| `m1` | Method #1 (paper text): symmetric linear decrease (`stepAdjustAmpdu`), linear increase (`stepAdjustAmpdu`) | — |
+| `m1-orig` | Method #1 (v199 code): asymmetric decrease (10 x `stepAdjustAmpdu`), linear increase (`stepAdjustAmpdu`) | `--aggregationDynamicAlgorithm=1 --methodAdjustAmpdu=0` |
 | `m2` | Method #2: x `m2Decrease` at or above the budget, x `m2Increase` below | `--aggregationDynamicAlgorithm=1 --methodAdjustAmpdu=3` |
+| `four-delay` | 4-sample least-squares trend hold + symmetric ±`stepAdjustAmpdu` | — |
 
 Defaults: `--m2Increase=2.0 --m2Decrease=0.618` (v199). Note that the paper's
 Fig. 4-7 curve of Method #2 (`test521.sh`) used v199b11, i.e. `--m2Increase=1.618`.

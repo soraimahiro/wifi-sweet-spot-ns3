@@ -22,7 +22,7 @@
 | **模擬器** | ns-3 版本與模式 | ns-3.48 / 3.49，`optimized` profile |
 | **無線標準** | 標準與頻段 | IEEE 802.11ac, 5 GHz, 20 MHz, 1 SS |
 | **PHY / 傳播** | 模型與參數 | `SpectrumWifiPhy` + `MultiModelSpectrumChannel`；`LogDistancePropagationLossModel`（$\gamma=3.0$）+ `ConstantSpeedPropagationDelayModel` |
-| **發射功率** | `TxPowerStart/End` | 一般場景 `16 dBm`；`s3` 漫遊校準為 `8 dBm`（`RxSensitivity = -82 dBm`） |
+| **發射功率** | `TxPowerStart/End` | 一般場景 `16 dBm`；`s3` 漫遊校準為 `8.5 dBm`（`RxSensitivity = -84 dBm`） |
 | **速率控制** | Station Manager | `IdealWifiManager` |
 | **MAC 佇列** | QoS / `WifiMacQueue` | `QosSupported = true`；`MaxSize = 500p`、`MaxDelay = 500ms` |
 | **Queue Disc** | Traffic Control | `s1`、`s3`、`s4`：預設 `MqQueueDisc (FqCoDel)`；`s2a` 與 `s2b`：皆用 `FifoQueueDisc (1000p)`（確保兩者僅差 ToS 單一變因） |
@@ -39,12 +39,13 @@
 | --- | --- | --- | --- |
 | **B1** | `noagg` | `test411` | 固定關閉聚合（`0 B`），作為延遲下界基準 |
 | **B2** | `always` | `test412` | 固定最大聚合（`65535 B`），作為吞吐上界基準 |
-| **P1** | `m1` | `test431` | 論文 Method #1：超標降 `30000 B`、未超標升 `3000 B` |
+| **P1** | `m1` | `test431` | 論文 Method #1（依論文正文）：對稱線性調整，超標降 `3000 B`、未超標升 `3000 B` |
+| **P1-orig** | `m1-orig` | `test431_orig` | 原作者 `v199.cc` 實作（`AGGRESSIVENESS=10`）：超標降 `30000 B`、未超標升 `3000 B`（差異對照用） |
 | **P2** | `m2` | `test521` | 論文 Method #2：未超標 `× 1.618`、超標 `× 0.618`（對齊 `test521`） |
-| **Ours** | `ours` | `test_ours` | 團隊自研趨勢預測型演算法（後續加入） |
+| **Ours** | `four-delay` | `test_four_delay` | 4 筆歷史最小平方法斜率趨勢煞車 + 對稱 `±3000 B`（`score = d3 + max(0, slope) >= 4 ms` 時維持不升） |
 
 - **消融對照 A（`s1`）**：`--controlStas=0`（僅控 AP 下行）vs. `--controlStas=1`（AP + 關聯 STA 雙向皆控）。
-- **消融對照 B（`s3`，僅對有狀態之 `ours`）**：換手時呼叫目標 AP 的 `Reset()` vs. 不重置。
+- **消融對照 B（`s3`，僅對有狀態之 `four-delay`）**：換手時呼叫目標 AP 的 `Reset()` vs. 不重置。
 
 ---
 
@@ -76,7 +77,7 @@
   - **`s2b`**：VoIP 設 `AC_BE` + `FifoQueueDisc`（貼近原論文無優先權前提，驗證無 QoS 同佇列下的 Bufferbloat 邊界）。
 
 ### 場景 3（`s3`）：辦公室／走廊漫遊 — 雙 AP 換手
-- **拓樸**：2 AP 位於 `(0, 0, 2.5)`（Ch 36）與 `(50, 0, 2.5)`（Ch 40），L2 Bridge 同子網漫遊。
+- **拓樸**：2 AP 位於 `(0, 0, 2.5)`（Ch 36）與 `(50, 0, 2.5)`（Ch 149），L2 Bridge 同子網漫遊。
 - **流量**：每台 AP 下各有 1 台 TCP 下載 + 1 台 TCP 上傳靜態背景裝置；1 台雙向 VoIP 手機以 `2.0 m/s` 在 $x \in [5, 45]\text{ m}$ 折返移動（120 s 內穩定觸發 6 次換手）。
 - **驗證重點**：換手瞬間的延遲尖峰、恢復時間，以及目標 AP `Reset()` 消融。
 
