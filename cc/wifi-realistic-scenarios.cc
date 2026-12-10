@@ -509,7 +509,7 @@ main(int argc, char* argv[])
 
     CommandLine cmd(__FILE__);
     cmd.AddValue("scenario", "Scenario: s1, s2a, s2b, s3, s4", scenario);
-    cmd.AddValue("algo", "Algorithm: noagg, always, m1, m2 (or registered custom)", algo);
+    cmd.AddValue("algo", "Algorithm: noagg, always, m1, m1-orig, m2, four-delay", algo);
     cmd.AddValue("controlStas", "Apply AP A-MPDU limit to associated non-VoIP STAs", controlStas);
     cmd.AddValue("resetOnHandoff", "Call target AP controller Reset() on handoff (s3)", resetOnHandoff);
     cmd.AddValue("simTime", "Simulation time [s] (0 = default: 120 for s3, 45 otherwise)", simTime);
@@ -538,9 +538,9 @@ main(int argc, char* argv[])
     }
     if (txPower < -100.0)
     {
-        // s3 uses calibrated TxPower (8 dBm w/ RxSensitivity -82 dBm, LogDistance gamma=3)
-        // so de-association occurs just past midpoint (~27 m) between APs 50 m apart.
-        txPower = (scenario == "s3") ? 8.0 : 16.0;
+        // s3 uses TxPower=8.5 dBm + RxSensitivity=-84 dBm (strictly < CcaSensitivity=-82 dBm)
+        // so beacon CCA drops past midpoint (~28.5 m), triggering 6 handoffs in 120 s.
+        txPower = (scenario == "s3") ? 8.5 : 16.0;
     }
     NS_ABORT_MSG_IF(simTime <= warmup + 1.0, "simTime must be > warmup + 1.0");
 
@@ -555,7 +555,6 @@ main(int argc, char* argv[])
     ctrlParams.minAmpdu = 1600;
     ctrlParams.maxAmpdu = 65535;
     ctrlParams.step = stepAdjust;
-    ctrlParams.aggressiveness = 10;
     ctrlParams.m2Increase = m2Increase;
     ctrlParams.m2Decrease = m2Decrease;
 
@@ -584,8 +583,7 @@ main(int argc, char* argv[])
     spectrumPhy.Set("MaxSupportedRxSpatialStreams", UintegerValue(1));
     if (scenario == "s3")
     {
-        // Calibrated for reliable de-association near midpoint (25 m) between APs 50 m apart
-        spectrumPhy.Set("RxSensitivity", DoubleValue(-82.0));
+        spectrumPhy.Set("RxSensitivity", DoubleValue(-84.0));
     }
 
     WifiHelper wifi;
@@ -935,8 +933,8 @@ main(int argc, char* argv[])
         NetDeviceContainer sta0Devs = wifi.Install(spectrumPhy, mac, staticStasAp0);
         NetDeviceContainer roamDev = wifi.Install(spectrumPhy, mac, roamSta);
 
-        // AP 1 (Ch 40) + its static STAs
-        spectrumPhy.Set("ChannelSettings", StringValue(ChannelSettingsStr(40, 20)));
+        // AP 1 (Ch 149, non-adjacent to Ch 36 to avoid ns-3.49 SpectrumWifiPhy ACI bug) + static STAs
+        spectrumPhy.Set("ChannelSettings", StringValue(ChannelSettingsStr(149, 20)));
         mac.SetType("ns3::ApWifiMac",
                     "Ssid", SsidValue(roamSsid),
                     "QosSupported", BooleanValue(true),
@@ -1021,7 +1019,7 @@ main(int argc, char* argv[])
         setStaDefault(roamSta.Get(0), roamIp);
 
         tracker.AddAp(apNodes.Get(0), ap0Dev.Get(0), 36, initialAmpdu, true);
-        tracker.AddAp(apNodes.Get(1), ap1Dev.Get(0), 40, initialAmpdu, true);
+        tracker.AddAp(apNodes.Get(1), ap1Dev.Get(0), 149, initialAmpdu, true);
         tracker.EnableChannelSwitchOnDeassoc(true, 20);
 
         uint32_t staIdx = 0;

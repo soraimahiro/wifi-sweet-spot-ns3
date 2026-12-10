@@ -190,6 +190,9 @@ class AssociationTracker
      */
     void OnDeAssoc(std::string context, ns3::Mac48Address bssid);
 
+    /// Switch a de-associated STA to the nearest AP's channel once its PHY is not in RX/TX.
+    void SwitchChannelWhenReady(uint32_t staIndex);
+
     std::vector<ApInfo> m_aps;          ///< APs
     std::vector<StaInfo> m_stas;        ///< STAs
     bool m_switchChannel = false;       ///< see EnableChannelSwitchOnDeassoc

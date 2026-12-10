@@ -230,33 +230,51 @@ AssociationTracker::OnDeAssoc(std::string context, Mac48Address bssid)
 
     if (m_switchChannel)
     {
-        uint32_t nearest = GetNearestAp(sta.node);
-        uint16_t channel = m_aps[nearest].channel;
-        Ptr<WifiPhy> phy = DynamicCast<WifiNetDevice>(sta.wifiDevice)->GetPhy();
-        if (phy->IsStateSwitching())
-        {
-            if (m_verbose > 1)
-            {
-                std::cout << Simulator::Now().GetSeconds() << "\t[DeAssoc] STA #"
-                          << sta.node->GetId() << " is already switching its channel" << std::endl;
-            }
-        }
-        else
-        {
-            phy->SetAttribute("ChannelSettings",
-                              StringValue(ChannelSettingsStr(channel, m_channelWidth)));
-            if (m_verbose > 0)
-            {
-                std::cout << Simulator::Now().GetSeconds() << "\t[DeAssoc] STA #"
-                          << sta.node->GetId() << " moved to channel " << channel
-                          << " of the nearest AP #" << nearest << std::endl;
-            }
-        }
+        SwitchChannelWhenReady(staIndex);
     }
 
     if (m_assocChange)
     {
         m_assocChange(staIndex, -1);
+    }
+}
+
+void
+AssociationTracker::SwitchChannelWhenReady(uint32_t staIndex)
+{
+    StaInfo& sta = m_stas[staIndex];
+    if (sta.apIndex >= 0)
+    {
+        return; // already re-associated
+    }
+    Ptr<WifiPhy> phy = DynamicCast<WifiNetDevice>(sta.wifiDevice)->GetPhy();
+    if (phy->IsStateSwitching())
+    {
+        if (m_verbose > 1)
+        {
+            std::cout << Simulator::Now().GetSeconds() << "\t[DeAssoc] STA #" << sta.node->GetId()
+                      << " is already switching its channel" << std::endl;
+        }
+        return;
+    }
+    if (phy->IsStateRx() || phy->IsStateTx())
+    {
+        // Defer channel switch until ongoing RX/TX completes to avoid ns-3.49
+        // "Invalid WifiPhy state RX" when interrupting mid-PPDU reception.
+        Time delay = phy->GetDelayUntilIdle() + MicroSeconds(1);
+        Simulator::Schedule(delay, &AssociationTracker::SwitchChannelWhenReady, this, staIndex);
+        return;
+    }
+
+    uint32_t nearest = GetNearestAp(sta.node);
+    uint16_t channel = m_aps[nearest].channel;
+    phy->SetAttribute("ChannelSettings",
+                      StringValue(ChannelSettingsStr(channel, m_channelWidth)));
+    if (m_verbose > 0)
+    {
+        std::cout << Simulator::Now().GetSeconds() << "\t[DeAssoc] STA #" << sta.node->GetId()
+                  << " moved to channel " << channel << " of the nearest AP #" << nearest
+                  << std::endl;
     }
 }
 
