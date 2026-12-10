@@ -127,9 +127,14 @@ def main():
     else:
         runs = list(RUNS)
         labels = ["(a)", "(b)", "(c)"]
-        if (DATA_DIR / "fig2d_seed-2_KPIs.txt").exists():
-            runs.append("fig2d")
-            labels.append("(d)")
+        for extra_name, extra_label in [
+            ("fig2d", "(d) Four-Delay"),
+            ("fig2e", "(e) Fixed 8,000 B"),
+            ("fig2f", "(f) Fixed 16,000 B"),
+        ]:
+            if (DATA_DIR / f"{extra_name}_seed-2_KPIs.txt").exists():
+                runs.append(extra_name)
+                labels.append(extra_label)
         paths = [DATA_DIR / f"{name}_seed-2_KPIs.txt" for name in runs]
         out = OUT_DIR / "fig2.png"
     fig, axes = plt.subplots(len(paths), 1, figsize=(6, 4.3 * len(paths)), squeeze=False)

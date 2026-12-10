@@ -30,6 +30,8 @@ preset() {
   case $1 in
     test411) ALGO="--algo=noagg" ;;
     test412) ALGO="--algo=always" ;;
+    test_fixed8k) ALGO="--algo=fixed-8000" ;;
+    test_fixed16k) ALGO="--algo=fixed-16000" ;;
     test431) ALGO="--algo=m1 --stepAdjustAmpdu=3000" ;;
     test431_orig) ALGO="--algo=m1-orig --stepAdjustAmpdu=3000" ;;
     test433) ALGO="--algo=m2" ;;

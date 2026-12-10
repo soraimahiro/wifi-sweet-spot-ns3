@@ -35,9 +35,20 @@ T_CRIT_95 = {
     9: 2.262,
 }
 
-ALGO_ORDER = ["noagg", "always", "m1", "m1-orig", "m2", "four-delay"]
+ALGO_ORDER = [
+    "noagg",
+    "fixed-8000",
+    "fixed-16000",
+    "always",
+    "m1",
+    "m1-orig",
+    "m2",
+    "four-delay",
+]
 ALGO_STYLE = {
     "noagg": ("No-Agg", "#1f77b4", "o"),
+    "fixed-8000": ("Fixed 8k", "#17becf", "p"),
+    "fixed-16000": ("Fixed 16k", "#bcbd22", "h"),
     "always": ("Always-Agg", "#d62728", "s"),
     "m1": ("Method #1 (±3k)", "#2ca02c", "^"),
     "m1-orig": ("Method #1 v199 (-30k/+3k)", "#8c564b", "v"),
