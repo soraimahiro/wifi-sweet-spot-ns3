@@ -35,13 +35,14 @@ T_CRIT_95 = {
     9: 2.262,
 }
 
-ALGO_ORDER = ["noagg", "always", "m1", "m2", "ours"]
+ALGO_ORDER = ["noagg", "always", "m1", "m1-orig", "m2", "four-delay"]
 ALGO_STYLE = {
     "noagg": ("No-Agg", "#1f77b4", "o"),
     "always": ("Always-Agg", "#d62728", "s"),
-    "m1": ("Method #1", "#2ca02c", "^"),
+    "m1": ("Method #1 (±3k)", "#2ca02c", "^"),
+    "m1-orig": ("Method #1 v199 (-30k/+3k)", "#8c564b", "v"),
     "m2": ("Method #2", "#ff7f0e", "D"),
-    "ours": ("Proposed", "#9467bd", "*"),
+    "four-delay": ("Four-Delay", "#9467bd", "*"),
 }
 
 
@@ -142,7 +143,10 @@ def plot_fig4_s1_waveform(runs_by_path: list[tuple[Path, dict]], out_dir: Path) 
     s1_runs = [
         (p, r)
         for p, r in runs_by_path
-        if r["scenario"] == "s1" and r["control_stas"] and r["rng_run"] == 1 and r["algo"] in ("m1", "m2", "ours")
+        if r["scenario"] == "s1"
+        and r["control_stas"]
+        and r["rng_run"] == 1
+        and r["algo"] in ("m1", "m1-orig", "m2", "four-delay")
     ]
     if not s1_runs:
         return

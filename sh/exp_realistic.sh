@@ -11,7 +11,7 @@
 #     bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s3
 #
 # Environment variables (optional):
-#   ALGOS       space-separated algorithms (default: "noagg always m1 m2")
+#   ALGOS       space-separated algorithms (default: "noagg always m1 m2 four-delay")
 #   SEEDS       RngRun values              (default: "1 2 3 4 5")
 #   JOBS        parallel workers           (default: 4)
 #   PILOT       if 1, only run noagg & always (default: 0)
@@ -31,7 +31,7 @@ EXTRA_ARGS=${EXTRA_ARGS:-""}
 if [ "$PILOT" = "1" ]; then
   ALGOS=${ALGOS:-"noagg always"}
 else
-  ALGOS=${ALGOS:-"noagg always m1 m2"}
+  ALGOS=${ALGOS:-"noagg always m1 m2 four-delay"}
 fi
 
 if [ $# -eq 0 ]; then
@@ -66,8 +66,8 @@ for sc in "${SCENARIOS[@]}"; do
       if [ "$sc" = "s1" ] && [ "$PILOT" != "1" ] && [ "$algo" != "noagg" ] && [ "$algo" != "always" ]; then
         echo "$sc $algo 0 1 $seed" >> "$RUN_LIST"
       fi
-      # Scenario 3 ablation: no Reset() on handoff (only meaningful for stateful algorithms like ours)
-      if [ "$sc" = "s3" ] && [ "$PILOT" != "1" ] && [ "$algo" != "noagg" ] && [ "$algo" != "always" ] && [ "$algo" != "m1" ] && [ "$algo" != "m2" ]; then
+      # Scenario 3 ablation: no Reset() on handoff (only meaningful for stateful algorithms like four-delay)
+      if [ "$sc" = "s3" ] && [ "$PILOT" != "1" ] && [ "$algo" != "noagg" ] && [ "$algo" != "always" ] && [ "$algo" != "m1" ] && [ "$algo" != "m1-orig" ] && [ "$algo" != "m2" ]; then
         echo "$sc $algo 1 0 $seed" >> "$RUN_LIST"
       fi
     done

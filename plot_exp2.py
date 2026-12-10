@@ -35,9 +35,10 @@ T_CRIT_95 = {
 PRESET_LABELS = {
     "test411": ("No-Agg (noagg)", "#1f77b4", "o"),
     "test412": ("Always-Agg (always)", "#d62728", "s"),
-    "test431": ("Paper Method #1 (m1)", "#2ca02c", "^"),
-    "test521": ("Paper Method #2 (m2)", "#ff7f0e", "D"),
-    "test_ours": ("Proposed (ours)", "#9467bd", "*"),
+    "test431": ("Method #1 ±3k (m1)", "#2ca02c", "^"),
+    "test431_orig": ("Method #1 v199 -30k/+3k (m1-orig)", "#8c564b", "v"),
+    "test521": ("Method #2 (m2)", "#ff7f0e", "D"),
+    "test_four_delay": ("Four-Delay (four-delay)", "#9467bd", "*"),
 }
 
 

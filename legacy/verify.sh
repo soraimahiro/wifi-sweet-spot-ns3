@@ -71,6 +71,7 @@ old_algo() {
 }
 new_algo() {
   case $1 in
+    m1)    echo "--algo=m1-orig" ;;
     m2b11) echo "--algo=m2 --m2Increase=1.618 --m2Decrease=0.618" ;;
     *)     echo "--algo=$1" ;;
   esac

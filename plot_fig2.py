@@ -88,8 +88,8 @@ def plot_panel(ax, df, label, show_label=True):
           f"max UDP delay {shown_voip['delay'].max() * 1e3:.1f} ms")
 
 
-def plot_ampdu():
-    path = DATA_DIR / "fig2c_seed-2_AMPDUvalues.txt"
+def plot_ampdu(name, label):
+    path = DATA_DIR / f"{name}_seed-2_AMPDUvalues.txt"
     if not path.exists():
         return
     df = pd.read_csv(path, sep="\t")
@@ -102,11 +102,12 @@ def plot_ampdu():
     ax.set_ylim(bottom=0)
     ax.set_xlabel("Simulation time [s]")
     ax.set_ylabel("A-MPDU [bytes]")
-    ax.set_title("(c) A-MPDU size of the AP", fontsize=10)
+    ax.set_title(f"{label} A-MPDU size of the AP", fontsize=10)
     ax.grid(color="#D9D9D9", lw=0.6)
     fig.tight_layout()
-    out = OUT_DIR / "fig2c_ampdu.png"
+    out = OUT_DIR / f"{name}_ampdu.png"
     fig.savefig(out, dpi=150)
+    plt.close(fig)
     print(f"saved {out}")
 
 
@@ -124,8 +125,12 @@ def main():
         paths = [args.study_dir / f"run-{args.run:03d}-{p}" / "study_run_KPIs.txt" for p in labels]
         out = args.study_dir / f"fig2-run-{args.run:03d}.png"
     else:
+        runs = list(RUNS)
         labels = ["(a)", "(b)", "(c)"]
-        paths = [DATA_DIR / f"{name}_seed-2_KPIs.txt" for name in RUNS]
+        if (DATA_DIR / "fig2d_seed-2_KPIs.txt").exists():
+            runs.append("fig2d")
+            labels.append("(d)")
+        paths = [DATA_DIR / f"{name}_seed-2_KPIs.txt" for name in runs]
         out = OUT_DIR / "fig2.png"
     fig, axes = plt.subplots(len(paths), 1, figsize=(6, 4.3 * len(paths)), squeeze=False)
     for ax, path, label in zip(axes[:, 0], paths, labels):
@@ -136,7 +141,7 @@ def main():
     plt.close(fig)
 
     if not args.study_dir:
-        for name, path, label in zip(RUNS, paths, labels):
+        for name, path, label in zip(runs, paths, labels):
             fig, ax = plt.subplots(figsize=(6, 4))
             plot_panel(ax, read_kpis(path), label, show_label=False)
             fig.tight_layout()
@@ -144,7 +149,8 @@ def main():
             fig.savefig(out, dpi=150)
             print(f"saved {out}")
             plt.close(fig)
-        plot_ampdu()
+        plot_ampdu("fig2c", "(c)")
+        plot_ampdu("fig2d", "(d)")
 
 
 if __name__ == "__main__":

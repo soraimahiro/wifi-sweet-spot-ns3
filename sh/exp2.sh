@@ -31,7 +31,9 @@ preset() {
     test411) ALGO="--algo=noagg" ;;
     test412) ALGO="--algo=always" ;;
     test431) ALGO="--algo=m1 --stepAdjustAmpdu=3000" ;;
+    test431_orig) ALGO="--algo=m1-orig --stepAdjustAmpdu=3000" ;;
     test433) ALGO="--algo=m2" ;;
+    test_four_delay) ALGO="--algo=four-delay --stepAdjustAmpdu=3000" ;;
     test481) ALGO="--algo=m1 --stepAdjustAmpdu=1000";  DEFAULT_SEEDS=$(seq 1 8) ;;
     test482) ALGO="--algo=m1 --stepAdjustAmpdu=5000";  DEFAULT_SEEDS=$(seq 1 8) ;;
     test483) ALGO="--algo=m1 --stepAdjustAmpdu=10000"; DEFAULT_SEEDS=$(seq 1 8) ;;

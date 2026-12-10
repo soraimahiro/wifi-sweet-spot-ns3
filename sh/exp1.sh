@@ -5,6 +5,7 @@
 #   fig2b: aggregation always on (test452)
 #   fig2c: dynamic algorithm, Method #1 (--algo=m1), as stated in the paper
 #          text. Note: legacy/sh/test453.sh uses Method #2 (--algo=m2).
+#   fig2d: dynamic algorithm, Four-Delay (--algo=four-delay)
 # The paper shows seed 2: with it, plot_fig2.py draws scratch/wifi-sweet-spot/fig2.png.
 # With several seeds, summarize_fig2.py prints the mean over the seeds of each
 # setting (the trajectory of the user changes with the seed).
@@ -59,6 +60,7 @@ for seed in $SEEDS; do
   echo "fig2a $seed --algo=noagg"
   echo "fig2b $seed --algo=always"
   echo "fig2c $seed --algo=m1"
+  echo "fig2d $seed --algo=four-delay"
 done | xargs -P "$JOBS" -L 1 bash -c 'run_one "$@"' _
 echo "finished $(date +%T)"
 

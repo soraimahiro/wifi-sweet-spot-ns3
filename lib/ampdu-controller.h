@@ -9,17 +9,19 @@
  *
  * Algorithms (Saldana et al., "Finding the Sweet Spot for Frame Aggregation
  * in 802.11 WLANs", IEEE Commun. Lett. 2021):
- *   noagg   aggregation always disabled (max A-MPDU = 0)
- *   always  aggregation always at the maximum size
- *   m1      Method #1: linear decrease / linear increase
- *           (v199 methodAdjustAmpdu=0)
- *   m2      Method #2: geometric decrease / geometric increase
- *           (v199 methodAdjustAmpdu=3; v199b11-b16 only change its factors)
+ *   noagg       aggregation always disabled (max A-MPDU = 0)
+ *   always      aggregation always at the maximum size
+ *   m1          Method #1 (paper text): symmetric linear decrease / increase (±step)
+ *   m1-orig     Method #1 (v199 code): asymmetric decrease (10*step) / increase (+step)
+ *   m2          Method #2: geometric decrease / geometric increase
+ *               (v199 methodAdjustAmpdu=3; v199b11-b16 only change its factors)
+ *   four-delay  4-sample least-squares trend hold + symmetric linear (±step)
  */
 
 #ifndef SWEETSPOT_AMPDU_CONTROLLER_H
 #define SWEETSPOT_AMPDU_CONTROLLER_H
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -37,8 +39,8 @@ struct ControllerParams
     double latencyBudget = 0.004; ///< maximum VoIP latency tolerated [s]
     uint32_t minAmpdu = 1600;     ///< lowest size set by m1/m2 [bytes] (MTU + 100)
     uint32_t maxAmpdu = 65535;    ///< highest size [bytes]
-    uint32_t step = 3000;         ///< m1: increase step [bytes]
-    uint32_t aggressiveness = 10; ///< m1: the decrease step is aggressiveness * step
+    uint32_t step = 3000;         ///< linear / four-delay: step [bytes]
+    uint32_t aggressiveness = 1;  ///< linear decrease multiplier (m1=1 per paper; m1-orig=10 per v199)
     double m2Increase = 2.0;      ///< m2: factor applied below the budget
     double m2Decrease = 0.618;    ///< m2: factor applied at or above the budget
 };
@@ -124,21 +126,44 @@ class FixedController : public AmpduController
 
 /**
  * Method #1: above the budget, decrease by aggressiveness * step; otherwise
- * increase by step.
+ * increase by step. ("m1" uses aggressiveness=1 per the paper; "m1-orig" uses
+ * aggressiveness=10 per v199.cc.)
  */
 class LinearController : public AmpduController
 {
   public:
     /**
      * @param params algorithm parameters
+     * @param name algorithm name ("m1" or "m1-orig")
      */
-    explicit LinearController(const ControllerParams& params);
+    explicit LinearController(const ControllerParams& params, std::string name = "m1");
     std::string GetName() const override;
     uint32_t GetInitialSize() const override;
     uint32_t Update(uint32_t current, const ControllerInput& input) override;
 
   private:
+    std::string m_name;        ///< algorithm name
     ControllerParams m_params; ///< algorithm parameters
+};
+
+/**
+ * Four-delay trend-aware controller: keeps the last 4 consecutive valid VoIP
+ * delay measurements per AP, fits a least-squares slope, and holds instead of
+ * increasing when d3 + max(0, slope) >= latencyBudget. Uses symmetric ±step.
+ */
+class FourDelayController : public AmpduController
+{
+  public:
+    explicit FourDelayController(const ControllerParams& params);
+    std::string GetName() const override;
+    uint32_t GetInitialSize() const override;
+    uint32_t Update(uint32_t current, const ControllerInput& input) override;
+    void Reset() override;
+
+  private:
+    ControllerParams m_params;          ///< algorithm parameters
+    std::array<double, 4> m_values{};   ///< oldest to newest delay [s]
+    std::size_t m_count = 0;            ///< valid samples currently stored (0..4)
 };
 
 /**
