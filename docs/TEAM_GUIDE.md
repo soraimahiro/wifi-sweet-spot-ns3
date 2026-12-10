@@ -63,15 +63,15 @@
 
 > `test521` 的預設參數與其他 test 不同，請務必顯式帶入統一的 `USERS` 與 `SEEDS`。若重跑同一個 test，請先刪除 `out/wifi-sweet-spot/exp2/<test>_*`。
 
-- **快速精簡版（推薦先跑，每演算法 15 runs，5 演算法共 75 runs）**：
+- **快速精簡版（推薦先跑，每演算法 15 runs，7 演算法共 105 runs）**：
   ```bash
   USERS="4 8 12 16 20" SEEDS="1 2 3" JOBS=4 \
-    bash scratch/wifi-sweet-spot/sh/exp2.sh test411 test412 test431 test521 test_four_delay
+    bash scratch/wifi-sweet-spot/sh/exp2.sh test411 test_fixed8k test_fixed16k test412 test431 test521 test_four_delay
   ```
-- **完整版（若時間充裕，每演算法 50 runs，5 演算法共 250 runs）**：
+- **完整版（若時間充裕，每演算法 50 runs，7 演算法共 350 runs）**：
   ```bash
   USERS="2 4 6 8 10 12 14 16 18 20" SEEDS="1 2 3 4 5" JOBS=4 \
-    bash scratch/wifi-sweet-spot/sh/exp2.sh test411 test412 test431 test521 test_four_delay
+    bash scratch/wifi-sweet-spot/sh/exp2.sh test411 test_fixed8k test_fixed16k test412 test431 test521 test_four_delay
   ```
 - **完成檢查**（每個檔案行數應為精簡版 **15 行** 或完整版 **50 行**）：
   ```bash
@@ -80,7 +80,7 @@
 
 ### 成員 2、3、4：階段二（生活化四場景）
 
-預設包含 5 種演算法（`noagg`、`always`、`m1`、`m2`、`four-delay`）；若想額外對照作者 `v199` 原版 `-30000/+3000` 可在 `ALGOS` 中加入 `m1-orig`。
+預設包含 7 種設定（`noagg`、`fixed-8000`、`fixed-16000`、`always`、`m1`、`m2`、`four-delay`）；若想額外對照作者 `v199` 原版 `-30000/+3000` 可在 `ALGOS` 中加入 `m1-orig`。
 
 - **步驟 1（選用）：先跑 1 次快速 Pilot 確認環境正常（~10 秒）**：
   ```bash
@@ -88,11 +88,11 @@
   ```
 - **步驟 2：跑正式批次（5 seeds，預設完整模擬時間）**：
 
-| 組員 | 執行指令（於 ns-3 根目錄執行） | 預期 `_summary.json` 數量（5 演算法） |
+| 組員 | 執行指令（於 ns-3 根目錄執行） | 預期 `_summary.json` 數量（7 設定） |
 | --- | --- | --- |
-| **成員 2** (`s1` + `s4`) | `ALGOS="noagg always m1 m2 four-delay" SEEDS="1 2 3 4 5" JOBS=4 bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s1 s4` | `s1` **40 個**（含 3 動態演算法 `ctrlsta-0` 消融）+ `s4` **25 個** = **65 個** |
-| **成員 3** (`s2a` + `s2b`) | `ALGOS="noagg always m1 m2 four-delay" SEEDS="1 2 3 4 5" JOBS=4 bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s2a s2b` | `s2a` **25 個** + `s2b` **25 個** = **50 個** |
-| **成員 4** (`s3`, 120 s) | `ALGOS="noagg always m1 m2 four-delay" SEEDS="1 2 3 4 5" JOBS=4 bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s3` | `s3` **30 個**（含 `four-delay` 不重置消融 5 個） |
+| **成員 2** (`s1` + `s4`) | `SEEDS="1 2 3 4 5" JOBS=4 bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s1 s4` | `s1` **50 個**（含 3 動態演算法 `ctrlsta-0` 消融）+ `s4` **35 個** = **85 個** |
+| **成員 3** (`s2a` + `s2b`) | `SEEDS="1 2 3 4 5" JOBS=4 bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s2a s2b` | `s2a` **35 個** + `s2b` **35 個** = **70 個** |
+| **成員 4** (`s3`, 120 s) | `SEEDS="1 2 3 4 5" JOBS=4 bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s3` | `s3` **40 個**（含 `four-delay` 不重置消融 5 個） |
 
 - **完成檢查**：
   ```bash
@@ -117,7 +117,7 @@
 
 | 組員 | 要繳交的檔案 / 資料夾 | 打包指令範例（於 ns-3 根目錄） |
 | --- | --- | --- |
-| **成員 1** | `out/wifi-sweet-spot/exp2/test*_average.txt` | `tar -czf member1_exp2.tar.gz -C out/wifi-sweet-spot exp2/test411_average.txt exp2/test412_average.txt exp2/test431_average.txt exp2/test521_average.txt exp2/test_four_delay_average.txt` |
+| **成員 1** | `out/wifi-sweet-spot/exp2/test*_average.txt` | `tar -czf member1_exp2.tar.gz -C out/wifi-sweet-spot exp2/test*_average.txt` |
 | **成員 2** | `out/wifi-sweet-spot/realistic/s1/` 與 `s4/`（排除 `logs/`） | `tar -czf member2_s1_s4.tar.gz -C out/wifi-sweet-spot --exclude='*/logs' realistic/s1 realistic/s4` |
 | **成員 3** | `out/wifi-sweet-spot/realistic/s2a/` 與 `s2b/`（排除 `logs/`） | `tar -czf member3_s2.tar.gz -C out/wifi-sweet-spot --exclude='*/logs' realistic/s2a realistic/s2b` |
 | **成員 4** | `out/wifi-sweet-spot/realistic/s3/`（排除 `logs/`） | `tar -czf member4_s3.tar.gz -C out/wifi-sweet-spot --exclude='*/logs' realistic/s3` |
