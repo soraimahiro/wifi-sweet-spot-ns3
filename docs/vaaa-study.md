@@ -2,7 +2,7 @@
 
 [Algorithm and pilot results](vaaa.md)
 
-One matched block per member. Member 1 runs RngRun 1, member 2 runs 2, and so on through 5. Each runs 79 simulations on their own machine. Keep the same revision and patched ns-3.48 sources across machines. One member's machine and random run are confounded, so compare algorithms within each block before averaging. This protocol supersedes the older division by scenario only for this study.
+One matched block per member. Member 1 runs RngRun 1, member 2 runs 2, and so on through 5. Each runs 143 simulations on their own machine. Keep the same revision and patched ns-3.48 sources across machines. One member's machine and random run are confounded, so compare algorithms within each block before averaging. This protocol supersedes the older division by scenario only for this study.
 
 ## Setup once per member
 
@@ -24,29 +24,31 @@ Use the row matching your member number. Omit `--run` to print the plan. Adjust 
 
 | Member | Command from the ns-3 root | Runs |
 |---|---|---:|
-| 1 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 1 --run --jobs 4` | 79 |
-| 2 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 2 --run --jobs 4` | 79 |
-| 3 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 3 --run --jobs 4` | 79 |
-| 4 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 4 --run --jobs 4` | 79 |
-| 5 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 5 --run --jobs 4` | 79 |
+| 1 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 1 --run --jobs 4` | 143 |
+| 2 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 2 --run --jobs 4` | 143 |
+| 3 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 3 --run --jobs 4` | 143 |
+| 4 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 4 --run --jobs 4` | 143 |
+| 5 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 5 --run --jobs 4` | 143 |
 
 The 8 configurations are no aggregation, maximum aggregation, symmetric M1, M2 (1.618, 0.618), four-delay, asymmetric m1-orig, M2 (2.0, 0.618) and VAAA. The second M2 is labelled `m2-double` in the collected plots. It invokes m2 with explicit factors. Both M1 variants use 3,000 bytes per upward step. The 4 ms voice budget is fixed. These are matched method comparisons. Use only --algo=vaaa for the proposed method. Historical pilots and prior batch folders are excluded.
 
 | Case | Duration | Per member | Across five |
 |---|---:|---:|---:|
 | A, 1 AP, 1 TCP download and 1 voice uplink | 180 s | 8 | 40 |
-| B, 16 APs, N downlink TCP and N uplink voice network-wide at each N = 4, 20, 40 | 60 s each | 24 | 120 |
+| B, 16 APs, N downlink TCP and N uplink voice network-wide at each N = 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 40 | 60 s each | 88 | 440 |
 | S1 including six additional AP-only runs | 45 s | 14 | 70 |
 | S2a and S2b | 45 s each | 16 | 80 |
 | S3 including four-delay without reset | 120 s | 9 | 45 |
 | S4 | 45 s | 8 | 40 |
-| Total | | 79 | 395 |
+| Total | | 143 | 715 |
+
+B follows the [original launcher](../legacy/sh/test431.sh) from N = 2 through 20 in steps of two (400 runs). Report N = 40 separately as an extra stress test (40 runs). Each load uses all eight methods and five matched runs.
 
 S1 and S2 preserve the 90 original jobs, including both S1 control scopes for m1, m2 and four-delay. Original seed, duration, warmup, topology, traffic, QoS, queue, measurement and M2 defaults are retained. Only output organization and revision labels differ in the normalized launch comparison. VAAA updates membership on handoff independently of the periodic manager, so there is no duplicate VAAA reset ablation. The S3 check requires at least five handoffs. N is a load setting for B only. A includes the original illustrative run 2.
 
 ## Collection and analysis
 
-Results go to out/vaaa-study, one directory per case. Keep all original directories locally. Copy each member's case directories into a common out/vaaa-study tree without overwriting another case. For a compact handoff retain done.json, run.log, run_summary.json, packets, chunks, handoffs and ampdu traces when present, all paper text and native audit outputs, and run_vaaa.json for VAAA in S1–S4 or run_paper_vaaa.json for VAAA in A/B. The remaining diagnostic traces may stay on the member machine. A rerun validates completed cases. Move an incomplete case directory aside before retrying. Never append to a previous average file.
+If an earlier revision already wrote results, keep that directory separate before starting. The runner rejects mismatched revisions. Results go to out/vaaa-study, one directory per case. Keep all original directories locally. Copy each member's case directories into a common out/vaaa-study tree without overwriting another case. For a compact handoff retain done.json, run.log, run_summary.json, packets, chunks, handoffs and ampdu traces when present, all paper text and native audit outputs, and run_vaaa.json for VAAA in S1–S4 or run_paper_vaaa.json for VAAA in A/B. The remaining diagnostic traces may stay on the member machine. A rerun validates completed cases. Move an incomplete case directory aside before retrying. Never append to a previous average file.
 
 ```bash
 python3 scratch/wifi-sweet-spot/tools/vaaa_study.py collect

@@ -11,7 +11,9 @@ import subprocess
 
 REPO = Path(__file__).resolve().parents[1]
 METHODS = ('noagg','always','m1','m2','four-delay','m1-orig','m2-double','vaaa')
-SCENARIOS = ('A','B4','B20','B40','s1','s2a','s2b','s3','s4')
+# Original test411/412/431/433 sweep plus the high-load study extension.
+B_LOADS = (*range(2, 21, 2), 40)
+SCENARIOS = ('A', *(f'B{n}' for n in B_LOADS), 's1','s2a','s2b','s3','s4')
 PAPER = 'sweet-spot-paper'
 REAL = 'wifi-realistic-scenarios'
 
