@@ -15,6 +15,7 @@
 
 #include "../lib/ampdu-actuator.h"
 #include "../lib/ampdu-controller.h"
+#include "../lib/frame-deadline-adapter.h"
 #include "../lib/association-tracker.h"
 #include "../lib/central-aggregation-manager.h"
 #include "../lib/flow-kpi-monitor.h"
@@ -427,7 +428,9 @@ InstallUdpCbr(Ptr<Node> src,
               double startSec,
               double stopSec,
               const std::string& label,
-              PacketLatencyRecorder& recorder)
+              PacketLatencyRecorder& recorder,
+              FrameDeadlineAdapter* frame,
+              FrameTrafficKind kind = FrameTrafficKind::Voice)
 {
     PacketSinkHelper sinkHelper("ns3::UdpSocketFactory",
                                 InetSocketAddress(Ipv4Address::GetAny(), port));
@@ -445,6 +448,10 @@ InstallUdpCbr(Ptr<Node> src,
     onoff.SetAttribute("Tos", UintegerValue(tos));
     onoff.SetAttribute("EnableSeqTsSizeHeader", BooleanValue(true));
     ApplicationContainer srcApps = onoff.Install(src);
+    if (frame)
+    {
+        frame->Attach(srcApps.Get(0), sinkApps.Get(0), src->GetId(), dst->GetId(), port, kind);
+    }
     srcApps.Start(Seconds(startSec));
     srcApps.Stop(Seconds(stopSec));
 }
@@ -508,7 +515,7 @@ RestoreUserPriorityFromDscp(Ptr<const Packet> packet)
     Ptr<Packet> copy = packet->Copy();
     LlcSnapHeader llc;
     copy->RemoveHeader(llc);
-    if (llc.GetType() != iana::ieee802numbers::IPV4)
+    if (llc.GetType() != 0x0800 /* IPv4 EtherType, also available on ns-3.48 */)
     {
         return;
     }
@@ -543,7 +550,7 @@ main(int argc, char* argv[])
 
     CommandLine cmd(__FILE__);
     cmd.AddValue("scenario", "Scenario: s1, s2a, s2b, s3, s4", scenario);
-    cmd.AddValue("algo", "Algorithm: noagg, always, m1, m1-orig, m2, four-delay", algo);
+    cmd.AddValue("algo", "Algorithm: frame-balanced, noagg, always, m1, m1-orig, m2, four-delay", algo);
     cmd.AddValue("controlStas", "Apply AP A-MPDU limit to associated non-VoIP STAs", controlStas);
     cmd.AddValue("resetOnHandoff", "Call target AP controller Reset() on handoff (s3)", resetOnHandoff);
     cmd.AddValue("simTime", "Simulation time [s] (0 = default: 120 for s3, 45 otherwise)", simTime);
@@ -592,8 +599,9 @@ main(int argc, char* argv[])
     ctrlParams.m2Increase = m2Increase;
     ctrlParams.m2Decrease = m2Decrease;
 
+    const bool frameBalanced = algo == "frame-balanced";
     auto makeController = [&]() {
-        auto c = CreateController(algo, ctrlParams);
+        auto c = CreateController(frameBalanced ? "always" : algo, ctrlParams);
         NS_ABORT_MSG_IF(!c, "Unknown algorithm: " << algo);
         return c;
     };
@@ -634,6 +642,12 @@ main(int argc, char* argv[])
     internet.Install(serverNodes);
 
     AssociationTracker tracker(verbose);
+    std::unique_ptr<FrameDeadlineAdapter> frameMonitor;
+    if (frameBalanced)
+    {
+        frameMonitor = MakeFrameBalanced(tracker, latencyBudget, scenario == "s3" ? 1013120 : 1000000,
+                                         outputPrefix, controlStas);
+    }
     FlowKpiMonitor kpiMonitor(verbose);
     PacketLatencyRecorder packetRecorder(outputPrefix + "_packets.csv", warmup);
     std::vector<TcpFlowTrack> tcpTracks;
@@ -781,12 +795,12 @@ main(int argc, char* argv[])
         tracker.SetStaTrafficFlags(firstStaIndex + 1, true, false);
         uint16_t pVoipUp = allocPort();
         InstallUdpCbr(bss.staNodes.Get(1), server, bss.serverIp, pVoipUp, 160, "64kbps", TOS_VO,
-                      jitteredStart(), simTime, "voip_up", packetRecorder);
+                      jitteredStart(), simTime, "voip_up", packetRecorder, frameMonitor.get());
         kpiMonitor.RegisterFlow(pVoipUp, "voip_up", firstStaIndex + 1, true);
 
         uint16_t pVoipDown = allocPort();
         InstallUdpCbr(server, bss.staNodes.Get(1), bss.staIps[1], pVoipDown, 160, "64kbps", TOS_VO,
-                      jitteredStart(), simTime, "voip_down", packetRecorder);
+                      jitteredStart(), simTime, "voip_down", packetRecorder, frameMonitor.get());
         kpiMonitor.RegisterFlow(pVoipDown, "voip_down", firstStaIndex + 1, true);
 
         // STA 2: TV (4K sequential chunk TCP: 4 MB every 2.0 s, AC_BE)
@@ -817,12 +831,12 @@ main(int argc, char* argv[])
         tracker.SetStaTrafficFlags(firstStaIndex + 3, false, true);
         uint16_t pGameUp = allocPort();
         InstallUdpCbr(bss.staNodes.Get(3), server, bss.serverIp, pGameUp, 80, "40kbps", TOS_BE,
-                      jitteredStart(), simTime, "game_up", packetRecorder);
+                      jitteredStart(), simTime, "game_up", packetRecorder, frameMonitor.get(), FrameTrafficKind::Game);
         kpiMonitor.RegisterFlow(pGameUp, "game_up", firstStaIndex + 3, false);
 
         uint16_t pGameDown = allocPort();
         InstallUdpCbr(server, bss.staNodes.Get(3), bss.staIps[3], pGameDown, 80, "40kbps", TOS_BE,
-                      jitteredStart(), simTime, "game_down", packetRecorder);
+                      jitteredStart(), simTime, "game_down", packetRecorder, frameMonitor.get(), FrameTrafficKind::Game);
         kpiMonitor.RegisterFlow(pGameDown, "game_down", firstStaIndex + 3, false);
 
         // Optional extra background TCP download STAs (for pilot load tuning)
@@ -887,13 +901,13 @@ main(int argc, char* argv[])
             uint16_t pVoipUp = allocPort();
             InstallUdpCbr(bss.staNodes.Get(i), server, bss.serverIp, pVoipUp, 160, "64kbps",
                           udpTos, jitteredStart(), simTime, "sta" + std::to_string(i) + "_voip_up",
-                          packetRecorder);
+                          packetRecorder, frameMonitor.get());
             kpiMonitor.RegisterFlow(pVoipUp, "sta" + std::to_string(i) + "_voip_up", i, true);
 
             uint16_t pVoipDown = allocPort();
             InstallUdpCbr(server, bss.staNodes.Get(i), bss.staIps[i], pVoipDown, 160, "64kbps",
                           udpTos, jitteredStart(), simTime, "sta" + std::to_string(i) + "_voip_down",
-                          packetRecorder);
+                          packetRecorder, frameMonitor.get());
             kpiMonitor.RegisterFlow(pVoipDown, "sta" + std::to_string(i) + "_voip_down", i, true);
         }
         for (uint32_t e = 0; e < extraBgStas; ++e)
@@ -1119,12 +1133,12 @@ main(int argc, char* argv[])
         tracker.SetStaTrafficFlags(roamStaIdx, true, false);
         uint16_t pVoipUp = allocPort();
         InstallUdpCbr(roamSta.Get(0), server, serverIp, pVoipUp, 160, "64kbps", TOS_VO,
-                      jitteredStart(), simTime, "roam_voip_up", packetRecorder);
+                      jitteredStart(), simTime, "roam_voip_up", packetRecorder, frameMonitor.get());
         kpiMonitor.RegisterFlow(pVoipUp, "roam_voip_up", roamStaIdx, true);
 
         uint16_t pVoipDown = allocPort();
         InstallUdpCbr(server, roamSta.Get(0), roamIp, pVoipDown, 160, "64kbps", TOS_VO,
-                      jitteredStart(), simTime, "roam_voip_down", packetRecorder);
+                      jitteredStart(), simTime, "roam_voip_down", packetRecorder, frameMonitor.get());
         kpiMonitor.RegisterFlow(pVoipDown, "roam_voip_down", roamStaIdx, true);
 
         allWifiNodes.Add(staticStasAp0);
@@ -1189,6 +1203,7 @@ main(int argc, char* argv[])
 
     // Track handoffs and optionally reset target AP's controller (s3)
     tracker.SetAssocChangeCallback([&](uint32_t staIndex, int32_t newAp) {
+        if (frameMonitor) frameMonitor->MembershipChanged(Simulator::Now().GetNanoSeconds());
         if (newAp < 0)
         {
             return;
@@ -1230,7 +1245,9 @@ main(int argc, char* argv[])
     });
 
     Simulator::Stop(Seconds(simTime + 0.5));
+    if (frameMonitor) frameMonitor->Activate(Simulator::Now().GetNanoSeconds());
     Simulator::Run();
+    if (frameMonitor) frameMonitor->Finish(Simulator::Now().GetNanoSeconds());
 
     // ==================== Collect & write outputs ====================
     packetRecorder.Flush();
@@ -1293,7 +1310,7 @@ main(int argc, char* argv[])
         isDynamic ? AnalyzeAmpduFile(ampduFile, warmup, ctrlParams.minAmpdu, (scenario == "s3"),
                                      handoffs)
                   : AmpduSummary{};
-    if (!isDynamic)
+    if (!isDynamic && !frameBalanced)
     {
         ampduStats.meanBytes = static_cast<double>(initialAmpdu);
         ampduStats.minRatioPct = (initialAmpdu <= ctrlParams.minAmpdu) ? 100.0 : 0.0;

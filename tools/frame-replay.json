@@ -1,0 +1,84 @@
+{
+  "status": "passed",
+  "baseline_sha256": "74295461685266801a1323d1f3a0909631331858bd14af2034f5a28fd096e13d",
+  "current_sha256": "67be77f2cfdcbf4668350c7c1056f8a67280125834150b4362e38697f59dde98",
+  "fixture_sha256": "f8996263e84b3bd6d81eeeaf6431e583544c1c1ec87f25c8b28e5dd170465972",
+  "checks": [
+    {
+      "N": 4,
+      "variant": 0,
+      "sha256": "e7757dcb3db6d47da234e2958c1bb2a745abaf097a668da18e5c0b17d3f2e59b"
+    },
+    {
+      "N": 4,
+      "variant": 1,
+      "sha256": "2c74509d74fe2d9c8b8468243af7c6dae78d2f374a08e6c66609eee3fdb11d68"
+    },
+    {
+      "N": 4,
+      "variant": 2,
+      "sha256": "2ae6c7f4cdefb79629bef2a0c728c8640bec8ee10557905a14065dad50c10fc8"
+    },
+    {
+      "N": 4,
+      "variant": 3,
+      "sha256": "b3558e7c35ed33ddb9ff17bdcd7e8f7b7fc8a6085eb38ac0629893f4d10d593d"
+    },
+    {
+      "N": 4,
+      "variant": 4,
+      "sha256": "b1aa5effe940c2d24beb61f56a8244a733eb32cbc8b0ec52174a8f42c16629ef"
+    },
+    {
+      "N": 20,
+      "variant": 0,
+      "sha256": "f34382e4f2f2149ada2cc81e6967f8e740d95680ba2e6441a0716a7ebd85d5e8"
+    },
+    {
+      "N": 20,
+      "variant": 1,
+      "sha256": "6cfc08bd805c07896037343ddc00570183d5cab5cf221746e757a20fba515aa2"
+    },
+    {
+      "N": 20,
+      "variant": 2,
+      "sha256": "fdd129a277c57627f720b698b39f88add31f8afc975f2820e7bd3956a4795f03"
+    },
+    {
+      "N": 20,
+      "variant": 3,
+      "sha256": "dfab7e4d79fd4e8945fb7a98160a36fd5f7773bdf70b5ee7d176e6acafd6e63c"
+    },
+    {
+      "N": 20,
+      "variant": 4,
+      "sha256": "edb41431a62821c7d2c93139bc801e531ba157c5a24bdd15e6b992ae8482859e"
+    },
+    {
+      "N": 40,
+      "variant": 0,
+      "sha256": "168bd94218b3c7ec1df89b39dc90fc1561da1aa71f06d97e1d5c2d71019252d8"
+    },
+    {
+      "N": 40,
+      "variant": 1,
+      "sha256": "2154ef7ae3e8ce78a4e350ac7c0efe65c0af598abe1419371786b8dfdd7e2b87"
+    },
+    {
+      "N": 40,
+      "variant": 2,
+      "sha256": "c9fee3e7c65b130fd2e0736252cca7f091c4aef71140469ef654167123f45604"
+    },
+    {
+      "N": 40,
+      "variant": 3,
+      "sha256": "bccae2e6fecf1613e121db6a1d7d5ee3a8593370f4fb1c08836ed1e9be65172b"
+    },
+    {
+      "N": 40,
+      "variant": 4,
+      "sha256": "c99a562bd5256a6703e75cacd3894458fb2646608cc9bc4540fbbb1480960724"
+    }
+  ],
+  "scope": "Pure decision equivalence, not network performance or statistical confirmation"
+}

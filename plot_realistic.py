@@ -35,13 +35,15 @@ T_CRIT_95 = {
     9: 2.262,
 }
 
-ALGO_ORDER = ["noagg", "always", "m1", "m1-orig", "m2", "four-delay"]
+ALGO_ORDER = ["noagg", "always", "m1", "m1-orig", "m2", "four-delay", "m2-double", "frame-balanced"]
 ALGO_STYLE = {
     "noagg": ("No-Agg", "#1f77b4", "o"),
     "always": ("Always-Agg", "#d62728", "s"),
     "m1": ("Method #1 (±3k)", "#2ca02c", "^"),
     "m1-orig": ("Method #1 v199 (-30k/+3k)", "#8c564b", "v"),
     "m2": ("Method #2", "#ff7f0e", "D"),
+    "frame-balanced": ("Frame balanced", "#008080", "P"),
+    "m2-double": ("M2 (2.0)", "#555555", "x"),
     "four-delay": ("Four-Delay", "#9467bd", "*"),
 }
 
@@ -146,7 +148,7 @@ def plot_fig4_s1_waveform(runs_by_path: list[tuple[Path, dict]], out_dir: Path) 
         if r["scenario"] == "s1"
         and r["control_stas"]
         and r["rng_run"] == 1
-        and r["algo"] in ("m1", "m1-orig", "m2", "four-delay")
+        and r["algo"] in ("m1", "m1-orig", "m2", "four-delay", "m2-double", "frame-balanced")
     ]
     if not s1_runs:
         return
@@ -370,7 +372,9 @@ def plot_fig8_s4_obss(primary: dict[tuple[str, str], list[dict]], out_dir: Path)
     s4_p95 = [float(np.mean([voip_metric(r, "p95_delay_ms") for r in primary[("s4", a)]])) for a in algos]
     s4_min = [float(np.mean([r["ampdu"]["min_ratio_pct"] for r in primary[("s4", a)]])) for a in algos]
     bars = ax_lat.bar(x, s4_p95, color=[ALGO_STYLE[a][1] for a in algos])
-    for bar, mr in zip(bars, s4_min):
+    for bar, mr, algo in zip(bars, s4_min, algos):
+        if algo == "frame-balanced":
+            continue
         ax_lat.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.3, f"min:{mr:.0f}%", ha="center", fontsize=8)
     ax_lat.set_title("S4 VoIP P95 Delay & Time at minAmpdu (%)")
     ax_lat.set_ylabel("VoIP P95 Delay (ms)")
@@ -410,7 +414,7 @@ def write_table2(primary: dict[tuple[str, str], list[dict]], out_dir: Path) -> N
             g99 = mean_std_str(g99_vals, ".1f") if g99_vals else "—"
             c4k_vals = [r["chunks_4k"]["rebuffer_free_pct"] for r in runs if r["chunks_4k"]["total"] > 0]
             c4k = mean_std_str(c4k_vals, ".1f") if c4k_vals else "—"
-            osc = mean_std_str([r["ampdu"]["oscillation_bytes"] for r in runs], ".0f")
+            osc = "N/A" if algo == "frame-balanced" else mean_std_str([r["ampdu"]["oscillation_bytes"] for r in runs], ".0f")
             lines.append(
                 f"| `{sc}` | {ALGO_STYLE[algo][0]} | {tcp} | {nbr} | {p95_up} | {p95_dn} | {o4} | {loss} | {g99} | {c4k} | {osc} |"
             )

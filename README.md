@@ -1,5 +1,8 @@
 # wifi-sweet-spot ns3
 
+> **Frame balanced** · [Algorithm](docs/frame-balanced.md) · [Five-member study](docs/frame-study.md) · [Development results](docs/frame-results.md). This study uses patched ns-3.48 and one matched RngRun per member.
+
+
 English | [繁體中文](README.zh-TW.md)
 
 ns3 scripts for simulating scenarios in which dynamic 802.11 frame aggregation is studied.

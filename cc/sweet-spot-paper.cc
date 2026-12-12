@@ -36,6 +36,10 @@
 #include "../lib/central-aggregation-manager.h"
 #include "../lib/flow-kpi-monitor.h"
 #include "../lib/result-writer.h"
+#include "../lib/native-udp-cohort-audit.h"
+#include "../lib/native-tcp-endpoints.h"
+#include "../lib/native-frame-bridge.h"
+
 
 #include "ns3/applications-module.h"
 #include "ns3/bridge-helper.h"
@@ -128,6 +132,8 @@ struct Params
     double powerLevel = 30.0;
     uint32_t propagationLossModel = 0;
 
+    bool nativeCohortAudit = false;
+    double nativeCohortWarmup = 0.0; // supplemental creation-cohort offset only
     bool writeMobility = false;
     uint32_t verboseLevel = 0;
     uint32_t printSeconds = 0;
@@ -184,6 +190,8 @@ ParseCommandLine(int argc, char* argv[])
     cmd.AddValue("RtsCtsThreshold", "RTS/CTS threshold [bytes]: 0 always, 999999 never", p.RtsCtsThreshold);
     cmd.AddValue("powerLevel", "Transmission power [dBm]", p.powerLevel);
     cmd.AddValue("propagationLossModel", "0 LogDistance; 1 Friis; 2 FriisSpectrum", p.propagationLossModel);
+    cmd.AddValue("nativeCohortAudit", "Passive supplemental native UDP creation/deadline cohort audit; legacy traffic/metrics unchanged", p.nativeCohortAudit);
+    cmd.AddValue("nativeCohortWarmup", "Supplemental cohort warmup offset after START_TIME [s]; no traffic/event change", p.nativeCohortWarmup);
     cmd.AddValue("writeMobility", "Write the ns-3 mobility trace", p.writeMobility);
     cmd.AddValue("verboseLevel", "Verbose level", p.verboseLevel);
     cmd.AddValue("printSeconds", "Print the simulation time every printSeconds (0: never)", p.printSeconds);
@@ -431,7 +439,8 @@ main(int argc, char* argv[])
     cp.m2Increase = p.m2Increase;
     cp.m2Decrease = p.m2Decrease;
     // only used to validate and to know the initial size; each AP gets its own below
-    std::unique_ptr<AmpduController> algo = CreateController(p.algo, cp);
+    const bool frameBalanced = p.algo == "frame-balanced";
+    std::unique_ptr<AmpduController> algo = frameBalanced ? CreateController("always", cp) : CreateController(p.algo, cp);
 
     std::string error = Validate(p, algo.get());
     if (!error.empty())
@@ -439,7 +448,10 @@ main(int argc, char* argv[])
         std::cerr << "INPUT PARAMETER ERROR: " << error << std::endl;
         return 1;
     }
-    const bool dynamic = algo->IsDynamic();
+    if(frameBalanced&&(!std::isfinite(p.latencyBudget)||p.latencyBudget<=0||p.numberVoIPupload+p.numberVoIPdownload==0)){
+        std::cerr<<"INPUT PARAMETER ERROR: native Frame requires positive finite latencyBudget and a VoIP flow\n";return 1;
+    }
+    const bool dynamic = algo->IsDynamic()||frameBalanced;
     const uint32_t initialAmpdu = algo->GetInitialSize();
     const std::vector<uint16_t> channels = ChannelsOfWidth(p.channelWidth);
     const uint32_t numStas = p.NumStas();
@@ -726,6 +738,18 @@ main(int argc, char* argv[])
     const Time start = Seconds(START_TIME);
     const Time stop = Seconds(START_TIME + p.simulationTime);
     const uint8_t voipTos = p.prioritiesEnabled ? TOS_VO : TOS_BE;
+    std::unique_ptr<NativeUdpCohortAudit> nativeAudit;
+    if (p.nativeCohortAudit||frameBalanced)
+        nativeAudit = std::make_unique<NativeUdpCohortAudit>(start, Seconds(p.nativeCohortWarmup),
+                                                          stop, Seconds(p.latencyBudget));
+    std::unique_ptr<NativeFrameBridge> nativeFrame;
+    std::unique_ptr<FrameDeadlineAdapter> frameMonitor;
+    if(frameBalanced){
+        nativeFrame=std::make_unique<NativeFrameBridge>(*nativeAudit,prefix);
+        frameMonitor = MakeFrameBalanced(tracker, p.latencyBudget, 1013120, prefix,
+                                         p.controlStas, nativeFrame->Codec());
+        nativeFrame->Bind(*frameMonitor);
+    }
 
     uint32_t j = 0;
     for (; j < p.numberVoIPupload; ++j)
@@ -743,6 +767,12 @@ main(int argc, char* argv[])
         ApplicationContainer clientApp = client.Install(staNodes.Get(j));
         clientApp.Start(start);
         clientApp.Stop(stop);
+        if (nativeFrame) nativeFrame->Register(j + 1, "VoIP_upload_sta" + std::to_string(j),
+            clientApp.Get(0), serverApp.Get(0), staInterfaces.GetAddress(j),
+            serverInterfaces.GetAddress(j), staPorts[j], VOIP_PAYLOAD);
+        else if (nativeAudit) nativeAudit->Register(j + 1, "VoIP_upload_sta" + std::to_string(j),
+            clientApp.Get(0), serverApp.Get(0), staInterfaces.GetAddress(j),
+            serverInterfaces.GetAddress(j), staPorts[j], VOIP_PAYLOAD);
     }
     for (; j < p.numberVoIPupload + p.numberVoIPdownload; ++j)
     {
@@ -759,6 +789,12 @@ main(int argc, char* argv[])
         ApplicationContainer clientApp = client.Install(serverNodes.Get(j));
         clientApp.Start(start);
         clientApp.Stop(stop);
+        if (nativeFrame) nativeFrame->Register(j + 1, "VoIP_download_sta" + std::to_string(j),
+            clientApp.Get(0), serverApp.Get(0), serverInterfaces.GetAddress(j),
+            staInterfaces.GetAddress(j), staPorts[j], VOIP_PAYLOAD);
+        else if (nativeAudit) nativeAudit->Register(j + 1, "VoIP_download_sta" + std::to_string(j),
+            clientApp.Get(0), serverApp.Get(0), serverInterfaces.GetAddress(j),
+            staInterfaces.GetAddress(j), staPorts[j], VOIP_PAYLOAD);
     }
 
     Config::SetDefault("ns3::TcpSocket::SegmentSize", UintegerValue(p.TcpPayloadSize));
@@ -818,7 +854,7 @@ main(int argc, char* argv[])
         const Time interval = Seconds(p.timeMonitorKPIs);
         // same instants as v199: sample, then 0.1 ms later log, then 0.1 ms later decide
         kpis.Start(start, interval, prefix + "_KPIs.txt", start + interval + Seconds(0.0001));
-        if (dynamic)
+        if (dynamic&&!frameBalanced)
         {
             manager = std::make_unique<CentralAggregationManager>(
                 tracker,
@@ -830,6 +866,10 @@ main(int argc, char* argv[])
         }
     }
 
+    if(frameMonitor){
+        frameMonitor->Activate(Simulator::Now().GetNanoSeconds());
+        tracker.SetAssocChangeCallback([&](uint32_t,int32_t){frameMonitor->MembershipChanged(Simulator::Now().GetNanoSeconds());});
+    }
     if (p.writeMobility)
     {
         AsciiTraceHelper ascii;
@@ -844,6 +884,7 @@ main(int argc, char* argv[])
     Simulator::Stop(stop);
     Simulator::Run();
 
+
     ResultConfig rc;
     rc.outputFileName = p.outputFileName;
     rc.outputFileSurname = p.outputFileSurname;
@@ -854,7 +895,18 @@ main(int argc, char* argv[])
     rc.tcpDownload = {PORT_TCP_DOWNLOAD, p.numberTCPdownload};
     rc.verbose = p.verboseLevel;
     WriteResults(kpis.GetMonitor(), kpis.GetClassifier(), rc);
+    if(nativeFrame)nativeFrame->Finish();
+    if(frameMonitor)frameMonitor->Finish(Simulator::Now().GetNanoSeconds());
+    if (nativeAudit&&p.nativeCohortAudit) nativeAudit->Dump(prefix);
 
+    if(p.nativeCohortAudit){
+        std::vector<NativeTcpEndpoint> endpoints;
+        for(uint32_t i=0;i<numStas;++i){
+            if(staApps[i]==AppType::TCP_UPLOAD)endpoints.push_back({staNodes.Get(i),serverNodes.Get(i),staPorts[i],"upload"});
+            else if(staApps[i]==AppType::TCP_DOWNLOAD)endpoints.push_back({serverNodes.Get(i),staNodes.Get(i),staPorts[i],"download"});
+        }
+        WriteNativeTcpEndpoints(prefix,start,stop,endpoints);
+    }
     Simulator::Destroy();
     return 0;
 }
