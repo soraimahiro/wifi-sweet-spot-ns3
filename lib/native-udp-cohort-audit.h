@@ -21,7 +21,7 @@
 namespace sweetspot
 {
 // Not an ns3::Object: feature-off creates no additional simulator object,
-// application, packet, tag, RNG stream or event. Optional causal observers are empty unless a Frame bridge is enabled.
+// application, packet, tag, RNG stream or event. Optional causal observers are empty unless a VAAA bridge is enabled.
 class NativeUdpCohortAudit
 {
   public:

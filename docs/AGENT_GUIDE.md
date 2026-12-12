@@ -1,3 +1,5 @@
+> 本次 VAAA 五人批次請使用[新版實驗計畫](vaaa-study.md)，以下舊版分工與環境設定僅供重現。
+
 # AGENT_GUIDE.md — 給組員的 AI Coding Agent 閱讀的工作守則
 
 如果你是組員使用的 AI Agent（Cursor、Claude Code、Antigravity、Copilot 等），在協助組員執行實驗、除錯或加入新演算法前，請**嚴格遵守**以下規則。

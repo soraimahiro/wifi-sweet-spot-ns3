@@ -1,7 +1,11 @@
 # 專題組員實驗執行與彙整指南（5 人分工版）
 
-> **Frame balanced** · [Algorithm](frame-balanced.md) · [Five-member study](frame-study.md) · [Development results](frame-results.md). This study uses patched ns-3.48 and one matched RngRun per member.
+> **VAAA** · [Algorithm](vaaa.md) · [Five-member study](vaaa-study.md) · [Pilot results](vaaa.md#development-checks). This study uses patched ns-3.48 and one matched RngRun per member.
 
+
+## 舊版實驗（僅供重現）
+
+本次請依照上方 VAAA 五人分工執行，以下舊版分工不適用。
 
 這份指南給 5 位組員照步驟執行，確保大家的**環境、版本、控制變因完全一致**，跑完的資料可以直接無痛合併畫圖。
 

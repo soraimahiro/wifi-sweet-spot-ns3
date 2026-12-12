@@ -1,3 +1,5 @@
+> 本次 VAAA 五人批次請使用[新版實驗計畫](docs/vaaa-study.md)，以下舊版分工與環境設定僅供重現。
+
 # wifi-sweet-spot ns3
 
 [English](README.md) | 繁體中文

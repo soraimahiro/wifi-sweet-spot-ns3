@@ -1,4 +1,6 @@
-# Development results before the team benchmark
+# Archive of retired Frame balanced results
+
+These historical measurements and frame-development.json belong to the retired controller. See [VAAA](vaaa.md) for current results.
 
 Short paired development checks on the research branch derived from d2195e0. Each cell below is the average of RngRun 21 and 22. S1, both S2 cases and S4 ran 20 s. S3 ran 32 s with one handoff per run. Warmup was 5 s and voice budget 4 ms. These runs predate the upstream S3 changes integrated in this branch. The selected policy survived both attempts to simplify it. The later implementation cleanup reused identical deadline bounds and matched 15 decision replays.
 

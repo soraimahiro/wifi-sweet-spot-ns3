@@ -1,6 +1,6 @@
 # Previous team benchmark
 
-Four supplied archives, 145 realistic summaries and 73 paper B rows. No A runs were supplied. No data below are Frame balanced results. The S1/S2 assignments match the new plan for all 90 historical cases. All realistic summaries identify f503484. The newer S3 downlink QoS fix changes the roaming comparison. Rerun S3 baselines together. All historical S3 runs recorded six handoffs.
+Four supplied archives, 145 realistic summaries and 73 paper B rows. No A runs were supplied. These archives predate VAAA. The S1/S2 assignments match the new plan for all 90 historical cases. All realistic summaries identify f503484. The newer S3 downlink QoS fix changes the roaming comparison. Rerun S3 baselines together. All historical S3 runs recorded six handoffs.
 
 ## Realistic scenarios
 

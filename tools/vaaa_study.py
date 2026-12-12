@@ -10,7 +10,7 @@ import shutil
 import subprocess
 
 REPO = Path(__file__).resolve().parents[1]
-METHODS = ('noagg','always','m1','m2','four-delay','m1-orig','m2-double','frame-balanced')
+METHODS = ('noagg','always','m1','m2','four-delay','m1-orig','m2-double','vaaa')
 SCENARIOS = ('A','B4','B20','B40','s1','s2a','s2b','s3','s4')
 PAPER = 'sweet-spot-paper'
 REAL = 'wifi-realistic-scenarios'
@@ -66,14 +66,12 @@ def runtime():
 
 def validate(folder, case):
     sc, method, ctrl, reset, seed = case
-    if method == 'frame-balanced':
+    if method == 'vaaa':
         prefix = 'run' if sc.startswith('s') else 'run_paper'
-        frame = json.loads((folder/(prefix+'_frame-summary.json')).read_text())
-        if not frame['release_bridge_enabled'] or frame['radio_ack_failures']:
-            raise ValueError(folder)
-        with (folder/(prefix+'_frame-builds.csv')).open() as builds:
-            if not builds.readline() or not builds.readline():
-                raise ValueError('No Frame decisions in '+str(folder))
+        audit = json.loads((folder/(prefix+'_vaaa.json')).read_text())
+        if (audit['controller'] != 'vaaa' or audit['failures'] or audit['builds'] <= 0
+                or audit['voice_creations'] <= 0 or not 0 <= audit['limited_builds'] <= audit['builds']):
+            raise ValueError('Invalid VAAA decisions in '+str(folder))
     if sc.startswith('s'):
         row = json.loads((folder/'run_summary.json').read_text())
         expected = [sc, 'm2' if method == 'm2-double' else method, seed, ctrl, reset,
@@ -147,7 +145,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('member', choices=['1','2','3','4','5','collect'])
     parser.add_argument('--jobs', type=int, default=4)
-    parser.add_argument('--out', type=Path, default=Path('out/frame-study'))
+    parser.add_argument('--out', type=Path, default=Path('out/vaaa-study'))
     parser.add_argument('--run', action='store_true', help='Otherwise print the plan')
     args = parser.parse_args()
     revision = subprocess.check_output(['git','-C',REPO,'rev-parse','HEAD'],text=True).strip()

@@ -1,5 +1,5 @@
-#ifndef SWEETSPOT_FRAME_RADIO_ACK_DECODE_H
-#define SWEETSPOT_FRAME_RADIO_ACK_DECODE_H
+#ifndef SWEETSPOT_VAAA_RADIO_H
+#define SWEETSPOT_VAAA_RADIO_H
 #include "ns3/ipv4-header.h"
 #include "ns3/llc-snap-header.h"
 #include "ns3/seq-ts-size-header.h"
@@ -9,16 +9,16 @@
 #include <set>
 #include <vector>
 namespace sweetspot {
-struct FrameRadioAckPacket { uint64_t flow=0,seq=0;int64_t txNs=0; };
-struct FrameRadioAckDecode {
- std::vector<FrameRadioAckPacket> packets;
+struct RadioPacket { uint64_t flow=0,seq=0;int64_t txNs=0; };
+struct RadioDecode {
+ std::vector<RadioPacket> packets;
  bool macFragment=false;uint32_t ipFragmentsSkipped=0;
 };
-// Invoked only from an actual transmitting-MAC AckedMpdu trace (or explicit
+// Used on transmitted MPDUs and transmitting-MAC AckedMpdu traces (or explicit
 // synthetic tests). No packet/header/tag on the real MPDU is modified.
-inline FrameRadioAckDecode DecodeFrameRadioAck(ns3::Ptr<const ns3::WifiMpdu> mpdu,
+inline RadioDecode DecodeRadio(ns3::Ptr<const ns3::WifiMpdu> mpdu,
                                                const std::set<uint64_t>& registered) {
- FrameRadioAckDecode result;
+ RadioDecode result;
  const auto& header=mpdu->GetHeader();
  if(!header.IsData()||!header.HasData())return result;
  if(mpdu->IsFragment()){result.macFragment=true;return result;}

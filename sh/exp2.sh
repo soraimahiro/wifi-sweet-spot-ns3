@@ -28,7 +28,7 @@ preset() {
   DEFAULT_USERS=$(seq 2 2 20)
   DEFAULT_SEEDS=$(seq 1 5)
   case $1 in
-    test_frame_balanced) ALGO="--algo=frame-balanced" ;;
+    test_vaaa) ALGO="--algo=vaaa"; DEFAULT_USERS="4 20 40" ;;
     test411) ALGO="--algo=noagg" ;;
     test412) ALGO="--algo=always" ;;
     test431) ALGO="--algo=m1 --stepAdjustAmpdu=3000" ;;

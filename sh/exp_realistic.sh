@@ -67,7 +67,7 @@ for sc in "${SCENARIOS[@]}"; do
         echo "$sc $algo 0 1 $seed" >> "$RUN_LIST"
       fi
       # Scenario 3 ablation: no Reset() on handoff (only meaningful for stateful algorithms like four-delay)
-      if [ "$sc" = "s3" ] && [ "$PILOT" != "1" ] && [ "$algo" != "noagg" ] && [ "$algo" != "always" ] && [ "$algo" != "m1" ] && [ "$algo" != "m1-orig" ] && [ "$algo" != "m2" ] && [ "$algo" != "frame-balanced" ]; then
+      if [ "$sc" = "s3" ] && [ "$PILOT" != "1" ] && [ "$algo" != "noagg" ] && [ "$algo" != "always" ] && [ "$algo" != "m1" ] && [ "$algo" != "m1-orig" ] && [ "$algo" != "m2" ] && [ "$algo" != "vaaa" ]; then
         echo "$sc $algo 1 0 $seed" >> "$RUN_LIST"
       fi
     done

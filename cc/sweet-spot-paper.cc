@@ -38,7 +38,7 @@
 #include "../lib/result-writer.h"
 #include "../lib/native-udp-cohort-audit.h"
 #include "../lib/native-tcp-endpoints.h"
-#include "../lib/native-frame-bridge.h"
+#include "../lib/native-vaaa-bridge.h"
 
 
 #include "ns3/applications-module.h"
@@ -174,7 +174,7 @@ ParseCommandLine(int argc, char* argv[])
     cmd.AddValue("arpAliveTimeout", "ARP alive timeout [s]", p.arpAliveTimeout);
     cmd.AddValue("arpDeadTimeout", "ARP dead timeout [s]", p.arpDeadTimeout);
     cmd.AddValue("arpMaxRetries", "ARP max retries", p.arpMaxRetries);
-    cmd.AddValue("algo", "A-MPDU algorithm: noagg, always, m1 (Method #1), m2 (Method #2)", p.algo);
+    cmd.AddValue("algo", "A-MPDU algorithm: noagg, always, m1, m1-orig, m2, four-delay, vaaa", p.algo);
     cmd.AddValue("maxAmpduSize", "Maximum A-MPDU size [bytes]", p.maxAmpduSize);
     cmd.AddValue("latencyBudget", "Latency budget of the VoIP flows [s] (m1, m2)", p.latencyBudget);
     cmd.AddValue("stepAdjustAmpdu", "A-MPDU increase step [bytes]; the decrease is 10 times larger (m1)", p.stepAdjustAmpdu);
@@ -439,8 +439,8 @@ main(int argc, char* argv[])
     cp.m2Increase = p.m2Increase;
     cp.m2Decrease = p.m2Decrease;
     // only used to validate and to know the initial size; each AP gets its own below
-    const bool frameBalanced = p.algo == "frame-balanced";
-    std::unique_ptr<AmpduController> algo = frameBalanced ? CreateController("always", cp) : CreateController(p.algo, cp);
+    const bool useVaaa = p.algo == "vaaa";
+    std::unique_ptr<AmpduController> algo = useVaaa ? CreateController("always", cp) : CreateController(p.algo, cp);
 
     std::string error = Validate(p, algo.get());
     if (!error.empty())
@@ -448,10 +448,10 @@ main(int argc, char* argv[])
         std::cerr << "INPUT PARAMETER ERROR: " << error << std::endl;
         return 1;
     }
-    if(frameBalanced&&(!std::isfinite(p.latencyBudget)||p.latencyBudget<=0||p.numberVoIPupload+p.numberVoIPdownload==0)){
-        std::cerr<<"INPUT PARAMETER ERROR: native Frame requires positive finite latencyBudget and a VoIP flow\n";return 1;
+    if(useVaaa&&(!std::isfinite(p.latencyBudget)||p.latencyBudget<=0||p.numberVoIPupload+p.numberVoIPdownload==0)){
+        std::cerr<<"INPUT PARAMETER ERROR: native VAAA requires positive finite latencyBudget and a VoIP flow\n";return 1;
     }
-    const bool dynamic = algo->IsDynamic()||frameBalanced;
+    const bool dynamic = algo->IsDynamic()||useVaaa;
     const uint32_t initialAmpdu = algo->GetInitialSize();
     const std::vector<uint16_t> channels = ChannelsOfWidth(p.channelWidth);
     const uint32_t numStas = p.NumStas();
@@ -739,16 +739,16 @@ main(int argc, char* argv[])
     const Time stop = Seconds(START_TIME + p.simulationTime);
     const uint8_t voipTos = p.prioritiesEnabled ? TOS_VO : TOS_BE;
     std::unique_ptr<NativeUdpCohortAudit> nativeAudit;
-    if (p.nativeCohortAudit||frameBalanced)
+    if (p.nativeCohortAudit||useVaaa)
         nativeAudit = std::make_unique<NativeUdpCohortAudit>(start, Seconds(p.nativeCohortWarmup),
                                                           stop, Seconds(p.latencyBudget));
-    std::unique_ptr<NativeFrameBridge> nativeFrame;
-    std::unique_ptr<FrameDeadlineAdapter> frameMonitor;
-    if(frameBalanced){
-        nativeFrame=std::make_unique<NativeFrameBridge>(*nativeAudit,prefix);
-        frameMonitor = MakeFrameBalanced(tracker, p.latencyBudget, 1013120, prefix,
-                                         p.controlStas, nativeFrame->Codec());
-        nativeFrame->Bind(*frameMonitor);
+    std::unique_ptr<NativeVaaaBridge> nativeVaaa;
+    std::unique_ptr<Vaaa> vaaa;
+    if(useVaaa){
+        nativeVaaa=std::make_unique<NativeVaaaBridge>(*nativeAudit,prefix);
+        vaaa = std::make_unique<Vaaa>(tracker, p.latencyBudget, 1013120, prefix,
+                                         p.controlStas, nativeVaaa->Codec());
+        nativeVaaa->Bind(*vaaa);
     }
 
     uint32_t j = 0;
@@ -767,7 +767,7 @@ main(int argc, char* argv[])
         ApplicationContainer clientApp = client.Install(staNodes.Get(j));
         clientApp.Start(start);
         clientApp.Stop(stop);
-        if (nativeFrame) nativeFrame->Register(j + 1, "VoIP_upload_sta" + std::to_string(j),
+        if (nativeVaaa) nativeVaaa->Register(j + 1, "VoIP_upload_sta" + std::to_string(j),
             clientApp.Get(0), serverApp.Get(0), staInterfaces.GetAddress(j),
             serverInterfaces.GetAddress(j), staPorts[j], VOIP_PAYLOAD);
         else if (nativeAudit) nativeAudit->Register(j + 1, "VoIP_upload_sta" + std::to_string(j),
@@ -789,7 +789,7 @@ main(int argc, char* argv[])
         ApplicationContainer clientApp = client.Install(serverNodes.Get(j));
         clientApp.Start(start);
         clientApp.Stop(stop);
-        if (nativeFrame) nativeFrame->Register(j + 1, "VoIP_download_sta" + std::to_string(j),
+        if (nativeVaaa) nativeVaaa->Register(j + 1, "VoIP_download_sta" + std::to_string(j),
             clientApp.Get(0), serverApp.Get(0), serverInterfaces.GetAddress(j),
             staInterfaces.GetAddress(j), staPorts[j], VOIP_PAYLOAD);
         else if (nativeAudit) nativeAudit->Register(j + 1, "VoIP_download_sta" + std::to_string(j),
@@ -854,7 +854,7 @@ main(int argc, char* argv[])
         const Time interval = Seconds(p.timeMonitorKPIs);
         // same instants as v199: sample, then 0.1 ms later log, then 0.1 ms later decide
         kpis.Start(start, interval, prefix + "_KPIs.txt", start + interval + Seconds(0.0001));
-        if (dynamic&&!frameBalanced)
+        if (dynamic&&!useVaaa)
         {
             manager = std::make_unique<CentralAggregationManager>(
                 tracker,
@@ -866,9 +866,9 @@ main(int argc, char* argv[])
         }
     }
 
-    if(frameMonitor){
-        frameMonitor->Activate(Simulator::Now().GetNanoSeconds());
-        tracker.SetAssocChangeCallback([&](uint32_t,int32_t){frameMonitor->MembershipChanged(Simulator::Now().GetNanoSeconds());});
+    if(vaaa){
+        vaaa->Activate();
+        tracker.SetAssocChangeCallback([&](uint32_t,int32_t){vaaa->MembershipChanged();});
     }
     if (p.writeMobility)
     {
@@ -895,8 +895,8 @@ main(int argc, char* argv[])
     rc.tcpDownload = {PORT_TCP_DOWNLOAD, p.numberTCPdownload};
     rc.verbose = p.verboseLevel;
     WriteResults(kpis.GetMonitor(), kpis.GetClassifier(), rc);
-    if(nativeFrame)nativeFrame->Finish();
-    if(frameMonitor)frameMonitor->Finish(Simulator::Now().GetNanoSeconds());
+    if(nativeVaaa)nativeVaaa->Finish();
+    if(vaaa)vaaa->Finish();
     if (nativeAudit&&p.nativeCohortAudit) nativeAudit->Dump(prefix);
 
     if(p.nativeCohortAudit){
