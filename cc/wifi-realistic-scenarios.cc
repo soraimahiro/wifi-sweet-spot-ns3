@@ -508,7 +508,7 @@ RestoreUserPriorityFromDscp(Ptr<const Packet> packet)
     Ptr<Packet> copy = packet->Copy();
     LlcSnapHeader llc;
     copy->RemoveHeader(llc);
-    if (llc.GetType() != Ipv4L3Protocol::PROT_NUMBER)
+    if (llc.GetType() != iana::ieee802numbers::IPV4)
     {
         return;
     }
