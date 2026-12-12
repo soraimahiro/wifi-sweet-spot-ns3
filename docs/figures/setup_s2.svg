@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" font-family="'PingFang TC','Heiti TC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif">
+<defs><marker id="ah-tcp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4C72B0"/></marker><marker id="as-tcp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4C72B0"/></marker><marker id="ah-vo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2CA02C"/></marker><marker id="as-vo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2CA02C"/></marker><marker id="ah-k4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#DD8452"/></marker><marker id="as-k4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#DD8452"/></marker><marker id="ah-game" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8172B3"/></marker><marker id="as-game" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8172B3"/></marker><marker id="ah-nbr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#C44E52"/></marker><marker id="as-nbr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#C44E52"/></marker><marker id="ah-wire" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker><marker id="as-wire" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker></defs>
+<rect width="960" height="640" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-size="19" text-anchor="start" font-weight="bold" fill="#111">場景 2（s2a / s2b）設定：單一裝置多工 — 邊下載邊通話</text>
+<text x="24.0" y="56.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#555">兩組的拓樸、流量、Queue Disc（FIFO 1000p）完全相同，唯一差別是語音封包的 QoS 標記（ToS）</text>
+<line x1="480.0" y1="151.0" x2="480.0" y2="98.0" stroke="#666666" stroke-width="2" stroke-dasharray="6,4"/>
+<rect x="440.0" y="66.0" width="80.0" height="32.0" rx="4" fill="#eef1f5" fill-opacity="1.0" stroke="#555" stroke-width="1.5"/>
+<text x="480.0" y="87.0" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#333">Server</text>
+<text x="492.0" y="120.0" font-size="11" text-anchor="start" font-weight="normal" fill="#555">1 Gbps / 1 ms</text>
+<line x1="514.0" y1="185.0" x2="630.0" y2="185.0" stroke="#4C72B0" stroke-width="2.4" marker-end="url(#ah-tcp)"/>
+<line x1="514.0" y1="194.0" x2="630.0" y2="194.0" stroke="#2CA02C" stroke-width="2.4" marker-end="url(#ah-vo)"/>
+<line x1="630.0" y1="176.0" x2="514.0" y2="176.0" stroke="#2CA02C" stroke-width="2.4" marker-end="url(#ah-vo)"/>
+<line x1="446.0" y1="185.0" x2="330.0" y2="185.0" stroke="#4C72B0" stroke-width="2.4" marker-end="url(#ah-tcp)"/>
+<line x1="446.0" y1="176.0" x2="330.0" y2="176.0" stroke="#2CA02C" stroke-width="2.4" marker-end="url(#ah-vo)"/>
+<line x1="330.0" y1="194.0" x2="446.0" y2="194.0" stroke="#2CA02C" stroke-width="2.4" marker-end="url(#ah-vo)"/>
+<rect x="638.0" y="170.0" width="84.0" height="30.0" rx="8" fill="#fff" fill-opacity="1.0" stroke="#333" stroke-width="2"/>
+<text x="680.0" y="190.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#333">裝置 A</text>
+<text x="680.0" y="217.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#333">背景滿載 TCP 下載</text>
+<text x="680.0" y="231.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#333">+ 雙向語音 160 B / 20 ms</text>
+<rect x="238.0" y="170.0" width="84.0" height="30.0" rx="8" fill="#fff" fill-opacity="1.0" stroke="#333" stroke-width="2"/>
+<text x="280.0" y="190.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#333">裝置 B</text>
+<text x="280.0" y="217.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#333">背景滿載 TCP 下載</text>
+<text x="280.0" y="231.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#333">+ 雙向語音 160 B / 20 ms</text>
+<text x="680.0" y="252.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#888">位置 (+8, 0) m</text>
+<text x="280.0" y="252.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#888">位置 (−8, 0) m</text>
+<path d="M470.2,163.2 A14,14 0 0 1 489.8,163.2" fill="none" stroke="#222" stroke-width="2"/>
+<path d="M464.6,157.6 A22,22 0 0 1 495.4,157.6" fill="none" stroke="#222" stroke-width="2"/>
+<rect x="458.0" y="173.0" width="44.0" height="26.0" rx="5" fill="#f4f4f4" fill-opacity="1.0" stroke="#222" stroke-width="2"/>
+<text x="480.0" y="191.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#222">AP</text>
+<text x="480.0" y="217.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#222">home-ap</text>
+<rect x="640.0" y="66.0" width="160.0" height="32.0" rx="6" fill="#fff7e6" fill-opacity="1.0" stroke="#d48806" stroke-width="1.5"/>
+<text x="720.0" y="79.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#874d00">A-MPDU 控制器</text>
+<text x="720.0" y="92.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#874d00">每 0.25 s 調 AC_BE/BK</text>
+<line x1="720.0" y1="98.0" x2="480.0" y2="151.0" stroke="#d48806" stroke-width="1.5" stroke-dasharray="3,3"/>
+<text x="480.0" y="250.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">Ch 36 · 20 MHz · 16 dBm · 模擬 45 s</text>
+<rect x="24.0" y="70.0" width="250.0" height="66.0" rx="6" fill="#fafafa" fill-opacity="1.0" stroke="#bbb" stroke-width="1"/>
+<text x="36.0" y="88.0" font-size="12" text-anchor="start" font-weight="bold" fill="#222">圖例</text>
+<line x1="38.0" y1="104.0" x2="78.0" y2="104.0" stroke="#4C72B0" stroke-width="2.4" marker-end="url(#ah-tcp)"/>
+<text x="88.0" y="108.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">滿載 TCP 下載（AC_BE）</text>
+<line x1="38.0" y1="124.0" x2="78.0" y2="124.0" stroke="#2CA02C" stroke-width="2.4" marker-end="url(#ah-vo)"/>
+<text x="88.0" y="128.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">語音 VoIP（s2a: AC_VO / s2b: AC_BE）</text>
+<rect x="30.0" y="290.0" width="440.0" height="330.0" rx="10" fill="#fbfbfb" fill-opacity="1.0" stroke="#2CA02C" stroke-width="2"/>
+<text x="46.0" y="318.0" font-size="15" text-anchor="start" font-weight="bold" fill="#2CA02C">s2a：有 QoS</text>
+<text x="46.0" y="338.0" font-size="12" text-anchor="start" font-weight="normal" fill="#444">語音 ToS = 0xC0 → AC_VO</text>
+<text x="46.0" y="362.0" font-size="12" text-anchor="start" font-weight="normal" fill="#222">AP 下行方向的排隊情形（示意）：</text>
+<rect x="490.0" y="290.0" width="440.0" height="330.0" rx="10" fill="#fbfbfb" fill-opacity="1.0" stroke="#C44E52" stroke-width="2"/>
+<text x="506.0" y="318.0" font-size="15" text-anchor="start" font-weight="bold" fill="#C44E52">s2b：無 QoS</text>
+<text x="506.0" y="338.0" font-size="12" text-anchor="start" font-weight="normal" fill="#444">語音 ToS = 0 → AC_BE</text>
+<text x="506.0" y="362.0" font-size="12" text-anchor="start" font-weight="normal" fill="#222">AP 下行方向的排隊情形（示意）：</text>
+<text x="112.0" y="397.0" font-size="11.5" text-anchor="end" font-weight="bold" fill="#222">AC_VO</text>
+<rect x="120.0" y="380.0" width="300.0" height="26.0" rx="3" fill="#fff" fill-opacity="1.0" stroke="#888" stroke-width="1.2"/>
+<rect x="402.0" y="384.0" width="12.0" height="18.0" rx="2" fill="#2CA02C" fill-opacity="0.85" stroke="#2CA02C" stroke-width="0.5"/>
+<rect x="387.0" y="384.0" width="12.0" height="18.0" rx="2" fill="#2CA02C" fill-opacity="0.85" stroke="#2CA02C" stroke-width="0.5"/>
+<line x1="422.0" y1="393.0" x2="454.0" y2="393.0" stroke="#666666" stroke-width="1.8" marker-end="url(#ah-wire)"/>
+<text x="112.0" y="435.0" font-size="11.5" text-anchor="end" font-weight="bold" fill="#222">AC_BE</text>
+<rect x="120.0" y="418.0" width="300.0" height="26.0" rx="3" fill="#fff" fill-opacity="1.0" stroke="#888" stroke-width="1.2"/>
+<rect x="392.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="367.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="342.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="317.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="292.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="267.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="242.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="217.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="192.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="167.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="142.0" y="422.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<line x1="422.0" y1="431.0" x2="454.0" y2="431.0" stroke="#666666" stroke-width="1.8" marker-end="url(#ah-wire)"/>
+<text x="440.0" y="374.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">EDCA 仲裁</text>
+<text x="46.0" y="480.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">• 語音走獨立的 AC_VO 佇列，EDCA 讓它優先搶到傳輸機會</text>
+<text x="46.0" y="500.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">• 降低 AC_BE 的 A-MPDU → 每次占用空中時間變短</text>
+<text x="46.0" y="520.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">  → 語音更快插隊送出（動態聚合有效）</text>
+<text x="572.0" y="416.0" font-size="11.5" text-anchor="end" font-weight="bold" fill="#222">AC_BE</text>
+<rect x="580.0" y="399.0" width="300.0" height="26.0" rx="3" fill="#fff" fill-opacity="1.0" stroke="#888" stroke-width="1.2"/>
+<rect x="852.0" y="403.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="827.0" y="403.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="812.0" y="403.0" width="12.0" height="18.0" rx="2" fill="#2CA02C" fill-opacity="0.85" stroke="#2CA02C" stroke-width="0.5"/>
+<rect x="787.0" y="403.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="762.0" y="403.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="737.0" y="403.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="722.0" y="403.0" width="12.0" height="18.0" rx="2" fill="#2CA02C" fill-opacity="0.85" stroke="#2CA02C" stroke-width="0.5"/>
+<rect x="697.0" y="403.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="672.0" y="403.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="647.0" y="403.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<rect x="622.0" y="403.0" width="22.0" height="18.0" rx="2" fill="#4C72B0" fill-opacity="0.85" stroke="#4C72B0" stroke-width="0.5"/>
+<line x1="882.0" y1="412.0" x2="914.0" y2="412.0" stroke="#666666" stroke-width="1.8" marker-end="url(#ah-wire)"/>
+<text x="506.0" y="480.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">• 語音和下載排在同一條 AC_BE 佇列，只能依序等待</text>
+<text x="506.0" y="500.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">• 降低 A-MPDU → 佇列消化變慢（吞吐 61 → 22 Mbps）</text>
+<text x="506.0" y="520.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">  → 排在後面的語音反而等更久（Bufferbloat）</text>
+<rect x="46.0" y="568.0" width="12.0" height="14.0" rx="2" fill="#2CA02C" fill-opacity="1.0" stroke="#2CA02C" stroke-width="1.5"/>
+<text x="64.0" y="580.0" font-size="11" text-anchor="start" font-weight="normal" fill="#222">語音封包</text>
+<rect x="140.0" y="568.0" width="22.0" height="14.0" rx="2" fill="#4C72B0" fill-opacity="1.0" stroke="#4C72B0" stroke-width="1.5"/>
+<text x="168.0" y="580.0" font-size="11" text-anchor="start" font-weight="normal" fill="#222">TCP 封包</text>
+<text x="250.0" y="580.0" font-size="11" text-anchor="start" font-weight="normal" fill="#555">Queue Disc：FIFO（1000p）</text>
+<rect x="506.0" y="568.0" width="12.0" height="14.0" rx="2" fill="#2CA02C" fill-opacity="1.0" stroke="#2CA02C" stroke-width="1.5"/>
+<text x="524.0" y="580.0" font-size="11" text-anchor="start" font-weight="normal" fill="#222">語音封包</text>
+<rect x="600.0" y="568.0" width="22.0" height="14.0" rx="2" fill="#4C72B0" fill-opacity="1.0" stroke="#4C72B0" stroke-width="1.5"/>
+<text x="628.0" y="580.0" font-size="11" text-anchor="start" font-weight="normal" fill="#222">TCP 封包</text>
+<text x="710.0" y="580.0" font-size="11" text-anchor="start" font-weight="normal" fill="#555">Queue Disc：FIFO（1000p）</text>
+</svg>
