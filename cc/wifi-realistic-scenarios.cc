@@ -5,7 +5,7 @@
  * Scenarios:
  *   s1   Home/dorm living room: 1 AP, heterogeneous mixed traffic (bidirectional
  *        TCP, bidirectional AC_VO VoIP, bursty 4K chunk TCP, AC_BE gaming UDP)
- *   s2a  Single-device multitasking WITH QoS (AC_VO VoIP + AC_BE TCP, FQ-CoDel)
+ *   s2a  Single-device multitasking WITH QoS (AC_VO VoIP + AC_BE TCP, FIFO)
  *   s2b  Single-device multitasking WITHOUT QoS (AC_BE UDP + AC_BE TCP, FIFO)
  *   s3   Office/corridor roaming: 2 APs (different channels), 120 s, 2.0 m/s
  *        roaming VoIP STA triggering multiple handoffs + target-AP Reset() ablation
@@ -485,6 +485,40 @@ ScheduleBackAndForth(Ptr<ConstantVelocityMobilityModel> mob,
                         Vector(0.0, 0.0, 0.0));
 }
 
+/**
+ * Restore the 802.11 user priority of an IPv4 frame forwarded by a bridged AP.
+ *
+ * The router's single-queue CSMA device strips the SocketPriorityTag, and the
+ * L2 bridge hands the frame to the Wi-Fi device without passing through the
+ * traffic control layer, so WifiMac::Enqueue would map every downlink packet
+ * to TID 0 (AC_BE). Connected to the AP's WifiMac "MacTx" trace, which fires
+ * just before Enqueue, this re-derives the priority from the DSCP field in the
+ * same way as SelectQueueByDSField.
+ *
+ * @param packet frame with an LlcSnapHeader prepended
+ */
+void
+RestoreUserPriorityFromDscp(Ptr<const Packet> packet)
+{
+    SocketPriorityTag existing;
+    if (packet->PeekPacketTag(existing))
+    {
+        return;
+    }
+    Ptr<Packet> copy = packet->Copy();
+    LlcSnapHeader llc;
+    copy->RemoveHeader(llc);
+    if (llc.GetType() != iana::ieee802numbers::IPV4)
+    {
+        return;
+    }
+    Ipv4Header ipHeader;
+    copy->PeekHeader(ipHeader);
+    SocketPriorityTag priorityTag;
+    priorityTag.SetPriority(ipHeader.GetTos() >> 5);
+    packet->AddPacketTag(priorityTag);
+}
+
 } // namespace
 
 int
@@ -876,8 +910,8 @@ main(int argc, char* argv[])
     }
     else if (scenario == "s3")
     {
-        // 2 APs (Ch 36 at x=0, Ch 40 at x=50) sharing one SSID on a single L2/L3 roaming subnet
-        // Note: use separate subnets per AP with global routing + roaming STA on Ch 36 initially
+        // 2 APs (Ch 36 at x=0, Ch 149 at x=50) sharing one SSID on a single L2/L3 roaming subnet;
+        // the roaming STA starts on Ch 36
         NodeContainer apNodes;
         apNodes.Create(2);
         SetConstantPosition(apNodes.Get(0), Vector(0.0, 0.0, 2.5));
@@ -977,6 +1011,16 @@ main(int argc, char* argv[])
         hubDevs.Add(linkAp1.Get(1));
         hubDevs.Add(linkRtr.Get(1));
         bridge.Install(hubNode.Get(0), hubDevs);
+
+        // Bridged APs bypass traffic control: re-tag downlink frames so AC_VO VoIP stays AC_VO
+        for (Ptr<NetDevice> dev : {ap0Dev.Get(0), ap1Dev.Get(0)})
+        {
+            Ptr<WifiMac> apMac = DynamicCast<WifiNetDevice>(dev)->GetMac();
+            bool ok = apMac->TraceConnectWithoutContext(
+                "MacTx",
+                MakeCallback(&RestoreUserPriorityFromDscp));
+            NS_ABORT_MSG_IF(!ok, "Failed to connect MacTx trace on s3 AP");
+        }
 
         internet.Install(routerNode);
         internet.Install(staticStasAp0);
