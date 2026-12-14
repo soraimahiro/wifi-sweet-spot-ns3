@@ -1,5 +1,7 @@
 # VAAA 無線網路 A-MPDU 聚合研究
 
+[研究歷程與簡報講稿](docs/research-progression.md#zh)涵蓋原論文重現、Four-Delay 與 VAAA 三個階段。
+
 [English](README.md) · [五人執行指南](docs/TEAM_GUIDE.md) · [實驗設計](docs/experiment_design.md) · [演算法與初步結果](docs/vaaa.md)
 
 [原始論文與實驗](#paper) · [獨立重現指令](#standalone) · [Four-Delay 配對實驗](#paired)

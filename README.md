@@ -1,5 +1,7 @@
 # VAAA for Wi-Fi A-MPDU aggregation
 
+[Research progression and presentation notes](docs/research-progression.md) — paper reproduction, Four-Delay and VAAA.
+
 [繁體中文](README.zh-TW.md) · [Team instructions](docs/vaaa-study.md) · [Algorithm and pilots](docs/vaaa.md) · [Experiment design](docs/experiment_design.md)
 
 [Original research](#paper) · [Standalone commands](#standalone) · [Paired Four-Delay study](#paired)
