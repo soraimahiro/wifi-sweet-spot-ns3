@@ -1,8 +1,10 @@
 """Run with python3 tools/test_vaaa_study.py. No ns-3 or network required."""
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 import vaaa_study as study
@@ -32,6 +34,50 @@ class TeamStudy(unittest.TestCase):
             self.assertEqual({int(c[0][1:]) for c in plan if c[0].startswith('B')},
                              {2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 40})
         self.assertEqual(len(tags), 715)
+
+    def test_scenarios(self):
+        self.assertEqual(study.scenario_set('all'), study.SCENARIOS)
+        self.assertEqual(study.scenario_set('B,core'), study.SCENARIOS)
+        self.assertEqual(study.scenario_set('s3, A'), ('A', 's3'))
+        core = list(study.cases(1, study.scenario_set('core')))
+        self.assertEqual(len(core), 55)
+        self.assertFalse(any(c[0].startswith('B') for c in core))
+        self.assertEqual(len(list(study.cases(1, study.scenario_set('B')))), 88)
+        self.assertEqual(study.label(study.SCENARIOS), '')
+        self.assertEqual(study.label(study.scenario_set('core')), '-core')
+        self.assertEqual(study.label(('A', 's3')), '-A+s3')
+        for bad in ('B30', 'x', ''):
+            with self.assertRaises(ValueError):
+                study.scenario_set(bad)
+
+    def test_revision(self):
+        case = ('s1', 'vaaa', 1, 1, 2)
+        fp = study.digest(study.REPO/'runtime/sources.json')
+        old, new = 'a' * 40, 'b' * 40
+        info = dict(revision=old, runtime=fp, argv=study.command(case, old), rng_run=2)
+        # Unknown commits never match, so an unrelated revision is rejected.
+        self.assertFalse(study.compatible(info, case, new, fp))
+        with mock.patch.object(study, 'same_simulation', lambda a, b: True):
+            # Same simulation sources: the --gitCommit label alone does not invalidate a case.
+            self.assertTrue(study.compatible(info, case, new, fp))
+            self.assertFalse(study.compatible(dict(info, runtime='x'), case, new, fp))
+            self.assertFalse(study.compatible(dict(info, rng_run=3), case, new, fp))
+            self.assertFalse(study.compatible(dict(info, argv=info['argv'] + ['--x=1']), case, new, fp))
+        self.assertFalse(study.same_simulation('--output=x', new))
+        head = subprocess.check_output(['git', '-C', study.REPO, 'rev-parse', 'HEAD'], text=True).strip()
+        self.assertTrue(study.same_simulation(head, head))
+
+    def test_partial_pack(self):
+        core = study.scenario_set('core')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for case in study.cases(1, core):
+                self.fixture(root, case)
+            study.handoff(root, 1, 'test', pack=True, scenarios=core)
+            with zipfile.ZipFile(root/'vaaa-member1-test-core.zip') as archive:
+                self.assertEqual(sum(n.endswith('/done.json') for n in archive.namelist()), 55)
+            with self.assertRaises(ValueError):
+                study.handoff(root, 1, 'test')
 
     def fixture(self, root, case):
         sc, method, ctrl, reset, seed = case
