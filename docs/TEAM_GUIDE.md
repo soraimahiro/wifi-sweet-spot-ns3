@@ -13,7 +13,7 @@ git -C "$REPO" rev-parse HEAD
 git -C "$REPO" status --short
 ~~~
 
-若已在舊版開跑，先保留原始目錄和版本，確認組內使用的版本後再繼續。不同 commit 的結果無法直接合併。已經修補過的 ns-3 不要重複套用。首次設定乾淨環境時執行以下指令。若檢查失敗，請先確認原因。
+若已在舊版開跑，先保留原始目錄和版本，確認組內使用的版本後再繼續。不同 commit 的結果，只有在模擬相關檔案（`CMakeLists.txt`、`cc/`、`lib/`、`runtime/`、`sh/`）完全相同時才能合併；只改文件或工具的 commit 不影響已完成的結果。檢查前請先 `git fetch`，讓本機找得到記錄的 commit。已經修補過的 ns-3 不要重複套用。首次設定乾淨環境時執行以下指令。若檢查失敗，請先確認原因。
 
 ~~~bash
 git apply --check "$REPO/runtime/ns-3.48.patch" && git apply "$REPO/runtime/ns-3.48.patch"
@@ -30,6 +30,8 @@ study=scratch/wifi-sweet-spot/tools/vaaa_study.py
 python3 "$study" "$member" | sed -n '1,3p'
 python3 "$study" "$member" --run --jobs 4
 ~~~
+
+`--jobs` 只決定同時跑幾個案例，不影響結果，建議設為 `nproc` 減 2 到 4。若組內決定不跑 B（負載掃描，約占全部時間九成），所有指令都加上 `--scenarios core`，只跑 A 與 S1–S4，每人 55 次、7 次 VAAA。`--run`、`--check`、`--pack` 與 `collect` 要使用相同的 `--scenarios`。已跑完整 143 次的人，用 `--scenarios core` 驗證也會通過，不必重跑。
 
 程式會檢查修補版原始碼並建置兩個模擬器。相同版本、相同參數且驗證通過的已完成案例會自動略過。若中途失敗，先檢查該案例的 `run.log`。沒有 `done.json` 的未完成目錄請先移到批次目錄外保留，再執行相同指令。請勿刪除整批結果。
 

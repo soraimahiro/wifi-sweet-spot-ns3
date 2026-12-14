@@ -1,6 +1,7 @@
 """Five matched RngRun blocks. Invoke from ns-3.48 with the repo in scratch/wifi-sweet-spot."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import functools
 import hashlib
 import json
 import os
@@ -14,13 +15,40 @@ REPO = Path(__file__).resolve().parents[1]
 METHODS = ('vaaa','four-delay','noagg','always','m1','m1-orig','m2','m2-double')
 # Original test411/412/431/433 sweep plus the high-load study extension.
 B_LOADS = (*range(2, 21, 2), 40)
-SCENARIOS = ('A', *(f'B{n}' for n in B_LOADS), 's1','s2a','s2b','s3','s4')
+B_SCENARIOS = tuple(f'B{n}' for n in B_LOADS)
+SCENARIOS = ('A', *B_SCENARIOS, 's1','s2a','s2b','s3','s4')
+# Named subsets for --scenarios. B takes about 90% of the CPU time of a full block.
+PRESETS = {'all': SCENARIOS, 'core': ('A','s1','s2a','s2b','s3','s4'), 'B': B_SCENARIOS}
+# Files that change simulation results. A case recorded at another commit stays
+# valid when none of these differ from the current checkout (e.g. docs-only commits).
+SIM_PATHS = ('CMakeLists.txt', 'cc', 'lib', 'runtime', 'sh')
 PAPER = 'sweet-spot-paper'
 REAL = 'wifi-realistic-scenarios'
 
 
-def cases(seed):
-    for sc in SCENARIOS:
+def scenario_set(text):
+    """Parse --scenarios: comma-separated scenario names or preset names."""
+    chosen = set()
+    for item in text.split(','):
+        names = PRESETS.get(item.strip(), (item.strip(),))
+        unknown = [n for n in names if n not in SCENARIOS]
+        if unknown:
+            raise ValueError(f'Unknown scenario {item.strip()!r}. Use {", ".join(PRESETS)} '
+                             f'or names from: {" ".join(SCENARIOS)}')
+        chosen.update(names)
+    return tuple(sc for sc in SCENARIOS if sc in chosen)
+
+
+def label(scenarios):
+    """ZIP name suffix: empty for the full block."""
+    for name, preset in PRESETS.items():
+        if scenarios == preset:
+            return '' if name == 'all' else '-'+name
+    return '-'+'+'.join(scenarios)
+
+
+def cases(seed, scenarios=SCENARIOS):
+    for sc in scenarios:
         for method in METHODS:
             yield sc, method, 1, 1, seed
             if sc == 's1' and method not in ('noagg','always'):
@@ -67,6 +95,29 @@ def runtime():
     return digest(REPO/'runtime/sources.json')
 
 
+@functools.lru_cache(maxsize=None)
+def same_simulation(recorded, revision):
+    """True when both commits have identical SIM_PATHS (unknown commits are never equal)."""
+    if recorded == revision:
+        return True
+    if not (re.fullmatch(r'[0-9a-f]{40}', recorded) and re.fullmatch(r'[0-9a-f]{40}', revision)):
+        return False
+    diff = subprocess.run(['git','-C',str(REPO),'diff','--quiet',recorded,revision,'--',*SIM_PATHS],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return diff.returncode == 0
+
+
+def comparable(argv):
+    # The realistic simulator only copies --gitCommit into its summary as a label.
+    return ['--gitCommit=' if a.startswith('--gitCommit=') else a for a in argv]
+
+
+def compatible(info, case, revision, fingerprint):
+    return (info.get('runtime') == fingerprint and info.get('rng_run') == case[-1]
+            and comparable(info.get('argv', [])) == comparable(command(case, revision))
+            and same_simulation(str(info.get('revision')), revision))
+
+
 def validate(folder, case):
     sc, method, ctrl, reset, seed = case
     if method == 'vaaa':
@@ -103,7 +154,7 @@ def run(case, root, revision, fingerprint):
     info = dict(revision=revision, runtime=fingerprint, argv=argv, rng_run=case[-1])
     done = folder/'done.json'
     if done.exists():
-        if json.loads(done.read_text()) != info:
+        if not compatible(json.loads(done.read_text()), case, revision, fingerprint):
             raise ValueError('Incompatible cached case: '+str(folder))
         validate(folder, case)
         return
@@ -120,16 +171,15 @@ def run(case, root, revision, fingerprint):
 def checked_case(root, case, revision):
     folder = root/tag(case)
     info = json.loads((folder/'done.json').read_text())
-    if info != dict(revision=revision, runtime=digest(REPO/'runtime/sources.json'),
-                    argv=command(case, revision), rng_run=case[-1]):
+    if not compatible(info, case, revision, digest(REPO/'runtime/sources.json')):
         raise ValueError(f'Incompatible revision, runtime or arguments: {folder}')
     validate(folder, case)
     return info
 
 
-def handoff(root, member, revision, pack=False):
+def handoff(root, member, revision, pack=False, scenarios=SCENARIOS):
     """Check one member without building ns-3 or starting simulations."""
-    plan = list(cases(member))
+    plan = list(cases(member, scenarios))
     errors = []
     for case in plan:
         try:
@@ -140,10 +190,11 @@ def handoff(root, member, revision, pack=False):
         raise ValueError(f'{len(errors)} of {len(plan)} cases missing or invalid under {root}. '
                          'Check out/vaaa-study and the Git revision.\n' + '\n'.join(errors[:3]))
     print(f'Validated member {member}: {len(plan)} cases, '
-          f'{sum(c[1] == "vaaa" for c in plan)} VAAA, revision {revision}')
+          f'{sum(c[1] == "vaaa" for c in plan)} VAAA, revision {revision}'
+          + ('' if scenarios == SCENARIOS else f', scenarios {" ".join(scenarios)}'))
     if not pack:
         return
-    archive = root/f'vaaa-member{member}-{revision[:7]}.zip'
+    archive = root/f'vaaa-member{member}-{revision[:7]}{label(scenarios)}.zip'
     # Keep per-case paths. Never include other members, plots or previous ZIPs.
     with zipfile.ZipFile(archive, 'x', zipfile.ZIP_DEFLATED, compresslevel=1) as z:
         for case in plan:
@@ -154,10 +205,10 @@ def handoff(root, member, revision, pack=False):
     print(f'Send {archive}')
 
 
-def collect(root, revision):
+def collect(root, revision, scenarios=SCENARIOS):
     rows = {}
     for seed in range(1,6):
-        for case in cases(seed):
+        for case in cases(seed, scenarios):
             folder = root/tag(case)
             info = checked_case(root, case, revision)
             rows[folder.name] = info
@@ -186,31 +237,40 @@ if __name__ == '__main__':
     actions.add_argument('--run', action='store_true', help='Run the member plan on patched ns-3.48')
     actions.add_argument('--check', action='store_true', help='Verify member results without running')
     actions.add_argument('--pack', action='store_true', help='Verify and create a member ZIP')
+    parser.add_argument('--scenarios', default='all',
+                        help='Comma-separated scenarios or presets: all (default), '
+                             'core (A and S1-S4, no B load sweep), B. Use the same value '
+                             'for --run, --check, --pack and collect.')
 
     args = parser.parse_args()
     revision = subprocess.check_output(['git','-C',REPO,'rev-parse','HEAD'],text=True).strip()
     root = args.out.resolve()
     if args.jobs < 1:
         parser.error('--jobs must be positive')
+    try:
+        scenarios = scenario_set(args.scenarios)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.member == 'collect' and (args.run or args.check or args.pack):
         parser.error('collect takes no member actions')
     if args.member == 'collect':
-        collect(root, revision)
+        collect(root, revision, scenarios)
     elif args.check or args.pack:
         try:
-            handoff(root, int(args.member), revision, args.pack)
+            handoff(root, int(args.member), revision, args.pack, scenarios)
         except (ValueError, OSError) as exc:
             parser.error(str(exc))
     elif not args.run:
-        for case in cases(int(args.member)):
+        for case in cases(int(args.member), scenarios):
             print(tag(case), *command(case, revision))
     else:
-        print(f'VAAA study, member {args.member}, {len(list(cases(int(args.member))))} cases, '
-              f'revision {revision}, results in {root}', flush=True)
+        print(f'VAAA study, member {args.member}, {len(list(cases(int(args.member), scenarios)))} '
+              f'cases, revision {revision}, results in {root}', flush=True)
         fingerprint = runtime()
         for target in (PAPER, REAL):
             subprocess.run(['./ns3','build',f'scratch/wifi-sweet-spot/cc/{target}.cc'],check=True)
         with ThreadPoolExecutor(args.jobs) as pool:
-            list(pool.map(lambda c: run(c,root,revision,fingerprint), cases(int(args.member))))
+            list(pool.map(lambda c: run(c,root,revision,fingerprint),
+                          cases(int(args.member), scenarios)))
 
-        handoff(root, int(args.member), revision)
+        handoff(root, int(args.member), revision, scenarios=scenarios)

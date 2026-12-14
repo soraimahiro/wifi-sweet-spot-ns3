@@ -31,6 +31,18 @@ Use the row matching your member number. Omit `--run` to print the plan. Adjust 
 | 4 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 4 --run --jobs 4` | 143 |
 | 5 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 5 --run --jobs 4` | 143 |
 
+### Choosing scenarios
+
+`--scenarios` selects part of the block. The default `all` is the full 143-case plan. `core` keeps A and S1–S4 (55 cases, 7 VAAA) and skips the B load sweep. B takes about 90% of the CPU time of a full block, and N = 40 alone takes roughly 40 minutes per case. `B` selects only the load sweep. Single names can also be combined, for example `--scenarios A,s3`. Pass the same value to `--run`, `--check`, `--pack` and `collect`. A partial ZIP is named with a suffix, for example `vaaa-member1-<revision>-core.zip`. A full block also passes a `core` check, so existing full runs need no new simulations.
+
+~~~bash
+python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 1 --run --jobs 4 --scenarios core
+~~~
+
+### Revisions
+
+Each completed case records the commit it ran at. A case from another commit stays valid when that commit and the current checkout have identical `CMakeLists.txt`, `cc/`, `lib/`, `runtime/` and `sh/`, and the case's arguments match apart from the `--gitCommit` label. Docs and tooling commits therefore do not invalidate finished cases. Any change to those simulation paths does, and the affected cases must be rerun. The commit must exist in the local checkout, so fetch before checking or collecting.
+
 VAAA is the proposed method. Four-Delay is the primary comparator. The six additional configurations are no aggregation, maximum aggregation, symmetric M1, asymmetric m1-orig, M2 (1.618, 0.618) and M2 (2.0, 0.618). The second M2 is labelled `m2-double` in the collected plots. It invokes m2 with explicit factors. M1 and m1-orig add 3,000 bytes at or below budget. Above budget they subtract 3,000 and 30,000 bytes respectively. M2 grows only strictly below budget. Both M2 variants shrink by multiplying by 0.618 otherwise. The 4 ms voice budget is fixed. These are matched method comparisons. Use only --algo=vaaa for the proposed method. Historical pilots and prior batch folders are excluded.
 
 | Case | Duration | Per member | Across five |
@@ -69,6 +81,6 @@ python3 scratch/wifi-sweet-spot/tools/vaaa_study.py collect
 python3 scratch/wifi-sweet-spot/plot_realistic.py --input-dir out/vaaa-study/realistic --output-dir out/vaaa-study/figures
 ```
 
-Collection verifies the expected completion records, revision, runtime source fingerprint, parameters and key files. It writes index.json including the original paper average lines, and prepares the realistic plotting tree. For A plot the first 120 seconds of run 2 separately from whole-run results. For B compare each N separately. Paper application endpoint bytes and native deadline misses are supplemental. Native misses include packets created from application start with deadline strictly before stop that were late or absent. The realistic repo's over-4-ms percentage uses received packets only. Report loss separately. Never pool these metrics or the earlier development screens.
+For a partial study pass the same selection, for example `collect --scenarios core`. Collection verifies the expected completion records, revision, runtime source fingerprint, parameters and key files. It writes index.json including the original paper average lines, and prepares the realistic plotting tree. For A plot the first 120 seconds of run 2 separately from whole-run results. For B compare each N separately. Paper application endpoint bytes and native deadline misses are supplemental. Native misses include packets created from application start with deadline strictly before stop that were late or absent. The realistic repo's over-4-ms percentage uses received packets only. Report loss separately. Never pool these metrics or the earlier development screens.
 
 For each outcome report the five individual differences from four-delay, mean difference and paired 95% t interval (mean ± 2.776 × sample SD / √5). Show other baselines alongside. Compare throughput and delay separately. Include game, video and neighbor metrics where present. Per-build airtime cannot be interpreted as periodic byte-cap oscillation. Treat VAAA's legacy byte fields as unavailable. Five runs give limited precision, especially across many comparisons.
