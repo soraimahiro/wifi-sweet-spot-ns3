@@ -1,3 +1,5 @@
+> Historical reproduction · [Current VAAA study](vaaa-study.md) · [本次五人分工](TEAM_GUIDE.md)
+
 # Wi-Fi A-MPDU delay history study
 
 Compares a four-delay controller with the symmetric linear rule from [Finding the Sweet Spot for Frame Aggregation in 802.11 WLANs](https://doi.org/10.1109/LCOMM.2020.3044231). The scenario uses the [authors’ released launcher settings](https://github.com/wifi-sweet-spot/ns3) on ns-3.48. The paper used ns-3.30.1, Random Waypoint at 1.5 m/s with 2 s pauses, and voice priority.

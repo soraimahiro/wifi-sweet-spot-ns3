@@ -1,14 +1,9 @@
 #!/bin/bash
-# Phase 2 runner: realistic life-like Wi-Fi scenarios (docs/experiment_design.md).
-# Designed for 5-person parallel execution: each teammate runs one scenario slice
-# (s1, s2a, s2b, s3, or s4) and writes independent per-run JSON/CSV files under
-# out/wifi-sweet-spot/realistic/<scenario>/.
-#
-# Usage (inside the ns-3 container, from the ns-3 root):
-#   bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s1
-#   PILOT=1 SEEDS="1" bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s1 s2a s2b s3 s4
-#   ALGOS="noagg always m1 m2" SEEDS="1 2 3 4 5" JOBS=4 \
-#     bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s3
+# Historical reproduction only. For the VAAA team study see docs/TEAM_GUIDE.md.
+echo "Standalone run. For VAAA team results use tools/vaaa_study.py instead." >&2
+# Standalone realistic scenarios for historical reproduction.
+# No member assignment, paper cases or VAAA study completion records.
+# Usage: bash scratch/wifi-sweet-spot/sh/exp_realistic.sh s1
 #
 # Environment variables (optional):
 #   ALGOS       space-separated algorithms (default: "noagg always m1 m2 four-delay")
@@ -67,7 +62,7 @@ for sc in "${SCENARIOS[@]}"; do
         echo "$sc $algo 0 1 $seed" >> "$RUN_LIST"
       fi
       # Scenario 3 ablation: no Reset() on handoff (only meaningful for stateful algorithms like four-delay)
-      if [ "$sc" = "s3" ] && [ "$PILOT" != "1" ] && [ "$algo" != "noagg" ] && [ "$algo" != "always" ] && [ "$algo" != "m1" ] && [ "$algo" != "m1-orig" ] && [ "$algo" != "m2" ]; then
+      if [ "$sc" = "s3" ] && [ "$PILOT" != "1" ] && [ "$algo" != "noagg" ] && [ "$algo" != "always" ] && [ "$algo" != "m1" ] && [ "$algo" != "m1-orig" ] && [ "$algo" != "m2" ] && [ "$algo" != "vaaa" ]; then
         echo "$sc $algo 1 0 $seed" >> "$RUN_LIST"
       fi
     done

@@ -1,11 +1,10 @@
 #!/bin/bash
-# Smoke test: Method #1 (legacy/sh/test431.sh parameters), small scale.
-# Outputs, and the console output (run.log), go to out/wifi-sweet-spot/smoke/
-# under the ns-3 root.
-cd "$(dirname "$0")/../.." || exit 1
-OUT=$(pwd)/out/wifi-sweet-spot/smoke
-rm -rf "$OUT"
-mkdir -p "$OUT"
+# Optional VAAA smoke test on patched ns-3.48. Excluded from team results.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+mkdir -p out/vaaa-smoke
+OUT=$(mktemp -d "$PWD/out/vaaa-smoke/run.XXXXXX")
+echo "VAAA smoke test in $OUT"
 
 ARGS=(
   --simulationTime=10
@@ -29,10 +28,10 @@ ARGS=(
   --powerLevel=-3
   --prioritiesEnabled=0
   --RtsCtsThreshold=0
-  --algo=m1
+  --algo=vaaa
+  --nativeCohortAudit=1
   --timeMonitorKPIs=0.25
   --latencyBudget=0.004
-  --stepAdjustAmpdu=3000
 )
 
 ./ns3 run --cwd "$OUT" "scratch/wifi-sweet-spot/cc/sweet-spot-paper.cc ${ARGS[*]}" 2>&1 \

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Historical reproduction only. For the VAAA team study see docs/TEAM_GUIDE.md.
+echo "Standalone run. For VAAA team results use tools/vaaa_study.py instead." >&2
 # Experiments of docs/reproduce_report.md section 3.3 (Method #1 keeps much
 # less TCP throughput than in the paper). Fig. 2 setup (1 AP, 1 TCP download +
 # 1 VoIP upload user), 120 s, the same seeds for every case.

@@ -27,7 +27,7 @@ foreach(source_file ${sweet_spot_sources})
     EXECNAME_PREFIX scratch_wifi-sweet-spot_cc_
     SOURCE_FILES ${source_file} ${sweet_spot_lib_sources}
     HEADER_FILES ${sweet_spot_lib_headers}
-    LIBRARIES_TO_LINK "${ns3-libs}" "${ns3-contrib-libs}"
+    LIBRARIES_TO_LINK "${ns3-libs}" "${ns3-contrib-libs}" ${CMAKE_DL_LIBS}
     EXECUTABLE_DIRECTORY_PATH ${CMAKE_OUTPUT_DIRECTORY}/scratch/wifi-sweet-spot/cc/
   )
 endforeach()
