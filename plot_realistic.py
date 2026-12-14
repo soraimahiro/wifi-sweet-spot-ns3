@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
-"""Aggregate and plot Phase 2 realistic scenarios (Table 2 & Fig. 3-8).
+"""Plot the VAAA S1–S4 results after tools/vaaa_study.py collect.
 
-Reads independent per-run outputs from out/wifi-sweet-spot/realistic/<scenario>/
-produced by sh/exp_realistic.sh and gracefully skips figures whose scenarios
-have not been run yet.
-
-Usage (from ns-3 root):
-  uv run --project scratch/lab python scratch/wifi-sweet-spot/plot_realistic.py \
-      --input-dir out/wifi-sweet-spot/realistic \
-      --output-dir out/wifi-sweet-spot/figures
+Run python3 scratch/wifi-sweet-spot/plot_realistic.py from the ns-3 root.
+Use explicit --input-dir and --output-dir for historical results.
 """
 
 from __future__ import annotations
@@ -35,13 +29,13 @@ T_CRIT_95 = {
     9: 2.262,
 }
 
-ALGO_ORDER = ["noagg", "always", "m1", "m1-orig", "m2", "four-delay", "m2-double", "vaaa"]
+ALGO_ORDER = ["vaaa", "four-delay", "noagg", "always", "m1", "m1-orig", "m2", "m2-double"]
 ALGO_STYLE = {
     "noagg": ("No-Agg", "#1f77b4", "o"),
     "always": ("Always-Agg", "#d62728", "s"),
     "m1": ("Method #1 (±3k)", "#2ca02c", "^"),
     "m1-orig": ("Method #1 v199 (-30k/+3k)", "#8c564b", "v"),
-    "m2": ("Method #2", "#ff7f0e", "D"),
+    "m2": ("M2 (1.618)", "#ff7f0e", "D"),
     "vaaa": ("VAAA", "#008080", "P"),
     "m2-double": ("M2 (2.0)", "#555555", "x"),
     "four-delay": ("Four-Delay", "#9467bd", "*"),
@@ -89,7 +83,7 @@ def load_runs(input_dir: Path) -> list[tuple[Path, dict]]:
 
 
 def plot_fig3_pareto(primary: dict[tuple[str, str], list[dict]], out_dir: Path) -> None:
-    scenarios = [sc for sc in ["s1", "s2a", "s3", "s4"] if any((sc, a) in primary for a in ALGO_ORDER)]
+    scenarios = [sc for sc in ["s1", "s2a", "s2b", "s3", "s4"] if any((sc, a) in primary for a in ALGO_ORDER)]
     if not scenarios:
         return
     titles = {
@@ -99,9 +93,10 @@ def plot_fig3_pareto(primary: dict[tuple[str, str], list[dict]], out_dir: Path) 
         "s3": "S3: Office Roaming (2 AP)",
         "s4": "S4: Neighbor OBSS (Ch 36)",
     }
-    fig, axes = plt.subplots(2, 2, figsize=(11, 8.5))
+    fig, axes = plt.subplots(2, 3, figsize=(15, 8.5))
     axes_flat = axes.flatten()
-    for idx, sc in enumerate(["s1", "s2a", "s3", "s4"]):
+    handles = {}
+    for idx, sc in enumerate(scenarios):
         ax = axes_flat[idx]
         ax.set_title(titles[sc])
         plotted = False
@@ -123,7 +118,8 @@ def plot_fig3_pareto(primary: dict[tuple[str, str], list[dict]], out_dir: Path) 
                 label=label,
                 color=color,
                 marker=marker,
-                markersize=8,
+                markersize=10 if algo == "vaaa" else 8,
+                zorder=5 if algo == "vaaa" else 2,
                 capsize=3,
             )
             plotted = True
@@ -132,8 +128,13 @@ def plot_fig3_pareto(primary: dict[tuple[str, str], list[dict]], out_dir: Path) 
         ax.set_ylabel("TCP Throughput (Mbps)  [Higher is Better]")
         ax.grid(True, linestyle=":", alpha=0.6)
         if plotted:
-            ax.legend(fontsize=8)
-    fig.suptitle("Fig. 3: Cross-Scenario Sweet Spot Pareto Trade-off (Top-Left = Better)")
+            symbols, labels = ax.get_legend_handles_labels()
+            handles.update(zip(labels, symbols))
+    for unused in axes_flat[len(scenarios):]:
+        unused.axis("off")
+    if handles:
+        axes_flat[-1].legend(handles.values(), handles.keys(), loc="center", frameon=False)
+    fig.suptitle("Voice delay and bulk TCP throughput by scenario (upper left is better)")
     fig.tight_layout()
     fig.savefig(out_dir / "fig3_pareto.png", dpi=200)
     plt.close(fig)
@@ -170,7 +171,7 @@ def plot_fig4_s1_waveform(runs_by_path: list[tuple[Path, dict]], out_dir: Path) 
                 ax_delay.plot(ts_list, d_list, label=label, color=color, alpha=0.75, linewidth=0.9)
 
         amp_txt = Path(str(p).replace("_summary.json", "_ampdu.txt"))
-        if amp_txt.exists():
+        if algo != "vaaa" and amp_txt.exists():
             ts_a, bytes_a = [], []
             for line in amp_txt.read_text().splitlines()[1:]:
                 parts = line.split("\t")
@@ -212,14 +213,14 @@ def plot_fig5_s1_qoe(primary: dict[tuple[str, str], list[dict]], ablation_ap_onl
     vals = [[voip_metric(r, "over_4ms_pct") for r in primary[("s1", a)]] for a in algos]
     axes[0].bar(x, [np.mean(v) for v in vals], yerr=[ci95(v) for v in vals], color=colors, capsize=3)
     axes[0].set_title("VoIP >4 ms Violation (%)")
-    axes[0].set_xticks(x, labels, rotation=20)
+    axes[0].set_xticks(x, labels, rotation=35, ha="right")
     axes[0].grid(True, axis="y", linestyle=":", alpha=0.6)
 
     # (b) Gaming P99 delay
     vals = [[game_metric(r, "p99_delay_ms") for r in primary[("s1", a)]] for a in algos]
     axes[1].bar(x, [np.mean(v) for v in vals], yerr=[ci95(v) for v in vals], color=colors, capsize=3)
     axes[1].set_title("Gaming UDP P99 Delay (ms)")
-    axes[1].set_xticks(x, labels, rotation=20)
+    axes[1].set_xticks(x, labels, rotation=35, ha="right")
     axes[1].grid(True, axis="y", linestyle=":", alpha=0.6)
 
     # (c) 4K Rebuffer-free ratio OR AP-only vs bidirectional ablation
@@ -232,13 +233,13 @@ def plot_fig5_s1_qoe(primary: dict[tuple[str, str], list[dict]], ablation_ap_onl
         axes[2].bar(xa - w / 2, ap, w, label="AP-only control", color="#8c564b")
         axes[2].bar(xa + w / 2, bi, w, label="AP + STA control", color="#17becf")
         axes[2].set_title("Ablation: VoIP P95 Delay (ms)")
-        axes[2].set_xticks(xa, [ALGO_STYLE[a][0] for a in ab_algos], rotation=20)
+        axes[2].set_xticks(xa, [ALGO_STYLE[a][0] for a in ab_algos], rotation=35, ha="right")
         axes[2].legend(fontsize=8)
     else:
         vals = [[r["chunks_4k"]["rebuffer_free_pct"] for r in primary[("s1", a)]] for a in algos]
         axes[2].bar(x, [np.mean(v) for v in vals], yerr=[ci95(v) for v in vals], color=colors, capsize=3)
         axes[2].set_title("4K Rebuffer-free Ratio (%)")
-        axes[2].set_xticks(x, labels, rotation=20)
+        axes[2].set_xticks(x, labels, rotation=35, ha="right")
     axes[2].grid(True, axis="y", linestyle=":", alpha=0.6)
 
     fig.suptitle("Fig. 5: Scenario 1 Multi-Application QoE & Control Ablation")
@@ -365,7 +366,7 @@ def plot_fig8_s4_obss(primary: dict[tuple[str, str], list[dict]], out_dir: Path)
     ax_thr.bar(x + w / 2, s4_thr, w, label="S4 (Co-channel OBSS)", color="#dd8452")
     ax_thr.set_title("Home TCP Throughput: S1 vs. S4")
     ax_thr.set_ylabel("TCP Throughput (Mbps)")
-    ax_thr.set_xticks(x, labels, rotation=20)
+    ax_thr.set_xticks(x, labels, rotation=35, ha="right")
     ax_thr.grid(True, axis="y", linestyle=":", alpha=0.6)
     ax_thr.legend(fontsize=8)
 
@@ -378,7 +379,7 @@ def plot_fig8_s4_obss(primary: dict[tuple[str, str], list[dict]], out_dir: Path)
         ax_lat.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.3, f"min:{mr:.0f}%", ha="center", fontsize=8)
     ax_lat.set_title("S4 VoIP P95 Delay & Time at minAmpdu (%)")
     ax_lat.set_ylabel("VoIP P95 Delay (ms)")
-    ax_lat.set_xticks(x, labels, rotation=20)
+    ax_lat.set_xticks(x, labels, rotation=35, ha="right")
     ax_lat.grid(True, axis="y", linestyle=":", alpha=0.6)
 
     fig.suptitle("Fig. 8: Scenario 4 Co-Channel Neighbor OBSS Robustness")
@@ -425,16 +426,15 @@ def write_table2(primary: dict[tuple[str, str], list[dict]], out_dir: Path) -> N
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Plot Phase 2 realistic scenarios")
-    parser.add_argument("--input-dir", type=Path, default=Path("out/wifi-sweet-spot/realistic"))
-    parser.add_argument("--output-dir", type=Path, default=Path("out/wifi-sweet-spot/figures"))
+    parser = argparse.ArgumentParser(description="Plot VAAA and matched baselines for S1–S4")
+    parser.add_argument("--input-dir", type=Path, default=Path("out/vaaa-study/realistic"))
+    parser.add_argument("--output-dir", type=Path, default=Path("out/vaaa-study/figures"))
     args = parser.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     runs_by_path = load_runs(args.input_dir)
     if not runs_by_path:
-        print(f"[plot_realistic] No *_summary.json files found in {args.input_dir}")
-        return
+        raise SystemExit(f"No summaries in {args.input_dir}. Run tools/vaaa_study.py collect first.")
 
     commits = {r.get("git_commit", "unknown") for _, r in runs_by_path}
     if len(commits) > 1:

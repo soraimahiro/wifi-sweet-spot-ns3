@@ -174,10 +174,10 @@ ParseCommandLine(int argc, char* argv[])
     cmd.AddValue("arpAliveTimeout", "ARP alive timeout [s]", p.arpAliveTimeout);
     cmd.AddValue("arpDeadTimeout", "ARP dead timeout [s]", p.arpDeadTimeout);
     cmd.AddValue("arpMaxRetries", "ARP max retries", p.arpMaxRetries);
-    cmd.AddValue("algo", "A-MPDU algorithm: noagg, always, m1, m1-orig, m2, four-delay, vaaa", p.algo);
+    cmd.AddValue("algo", "A-MPDU algorithm: vaaa (patched runtime), four-delay, noagg, always, m1, m1-orig, m2", p.algo);
     cmd.AddValue("maxAmpduSize", "Maximum A-MPDU size [bytes]", p.maxAmpduSize);
-    cmd.AddValue("latencyBudget", "Latency budget of the VoIP flows [s] (m1, m2)", p.latencyBudget);
-    cmd.AddValue("stepAdjustAmpdu", "A-MPDU increase step [bytes]; the decrease is 10 times larger (m1)", p.stepAdjustAmpdu);
+    cmd.AddValue("latencyBudget", "VoIP delay budget [s] for VAAA and delay-based controllers", p.latencyBudget);
+    cmd.AddValue("stepAdjustAmpdu", "Linear step [bytes]. M1 subtracts one step, m1-orig subtracts ten.", p.stepAdjustAmpdu);
     cmd.AddValue("m2Increase", "A-MPDU factor below the latency budget (m2)", p.m2Increase);
     cmd.AddValue("m2Decrease", "A-MPDU factor at or above the latency budget (m2)", p.m2Decrease);
     cmd.AddValue("controlStas", "Also apply the AP's A-MPDU size to its non-VoIP STAs", p.controlStas);

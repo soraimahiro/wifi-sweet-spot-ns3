@@ -1,6 +1,6 @@
 # VAAA team study
 
-[Algorithm and pilot results](vaaa.md)
+[繁體中文操作指南](TEAM_GUIDE.md) · [Algorithm and pilot results](vaaa.md)
 
 One matched block per member. Member 1 runs RngRun 1, member 2 runs 2, and so on through 5. Each runs 143 simulations on their own machine. Keep the same revision and patched ns-3.48 sources across machines. One member's machine and random run are confounded, so compare algorithms within each block before averaging. This protocol supersedes the older division by scenario only for this study.
 
@@ -11,12 +11,13 @@ Use a clean dedicated Linux or WSL ns-3.48 tree. Place this checkout at scratch/
 ```bash
 REPO=scratch/wifi-sweet-spot
 git -C "$REPO" rev-parse HEAD
-git apply --check "$REPO/runtime/ns-3.48.patch"
-git apply "$REPO/runtime/ns-3.48.patch"
+git apply --check "$REPO/runtime/ns-3.48.patch" && git apply "$REPO/runtime/ns-3.48.patch"
 ./ns3 configure --build-profile=optimized
 ```
 
 Apply once. Compare the printed commit with the team before running. The runner checks VERSION and the six patched source hashes and builds both targets. Do not reuse old build directories. Keep the repo clean and use the same compiler and environment where practical.
+
+The optional smoke test is `bash scratch/wifi-sweet-spot/run.sh`. It runs a short VAAA paper scenario under out/vaaa-smoke and contributes no team cases.
 
 ## Assignments
 
@@ -30,7 +31,7 @@ Use the row matching your member number. Omit `--run` to print the plan. Adjust 
 | 4 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 4 --run --jobs 4` | 143 |
 | 5 | `python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 5 --run --jobs 4` | 143 |
 
-The 8 configurations are no aggregation, maximum aggregation, symmetric M1, M2 (1.618, 0.618), four-delay, asymmetric m1-orig, M2 (2.0, 0.618) and VAAA. The second M2 is labelled `m2-double` in the collected plots. It invokes m2 with explicit factors. Both M1 variants use 3,000 bytes per upward step. The 4 ms voice budget is fixed. These are matched method comparisons. Use only --algo=vaaa for the proposed method. Historical pilots and prior batch folders are excluded.
+VAAA is the proposed method. Four-Delay is the primary comparator. The six additional configurations are no aggregation, maximum aggregation, symmetric M1, asymmetric m1-orig, M2 (1.618, 0.618) and M2 (2.0, 0.618). The second M2 is labelled `m2-double` in the collected plots. It invokes m2 with explicit factors. M1 and m1-orig add 3,000 bytes at or below budget. Above budget they subtract 3,000 and 30,000 bytes respectively. M2 grows only strictly below budget. Both M2 variants shrink by multiplying by 0.618 otherwise. The 4 ms voice budget is fixed. These are matched method comparisons. Use only --algo=vaaa for the proposed method. Historical pilots and prior batch folders are excluded.
 
 | Case | Duration | Per member | Across five |
 |---|---:|---:|---:|
@@ -46,9 +47,22 @@ B follows the [original launcher](../legacy/sh/test431.sh) from N = 2 through 20
 
 S1 and S2 preserve the 90 original jobs, including both S1 control scopes for m1, m2 and four-delay. Original seed, duration, warmup, topology, traffic, QoS, queue, measurement and M2 defaults are retained. Only output organization and revision labels differ in the normalized launch comparison. VAAA updates membership on handoff independently of the periodic manager, so there is no duplicate VAAA reset ablation. The S3 check requires at least five handoffs. N is a load setting for B only. A includes the original illustrative run 2.
 
+## Verify and send your block
+
+Run these from the same ns-3 root, replacing 1 with your number. Neither command launches simulations. Each member should see 143 cases including 18 VAAA and 19 Four-Delay. A missing or incompatible case blocks packaging.
+
+~~~bash
+python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 1 --check
+python3 scratch/wifi-sweet-spot/tools/vaaa_study.py 1 --pack
+~~~
+
+Send the printed `out/vaaa-study/vaaa-member1-<revision>.zip` and keep the source directories locally. The archive contains only that member's case folders with completion records, logs and run outputs. Leave room for the ZIP. Move a previous ZIP aside before repacking.
+
+If verification fails, check the output path and version before starting any new simulations. A complete matching case is skipped on resume. Inspect run.log and move any incomplete case directory aside before retrying. Preserve results from earlier commits separately. A legacy export with just scenario folders cannot establish runtime or parameter equivalence.
+
 ## Collection and analysis
 
-If an earlier revision already wrote results, keep that directory separate before starting. The runner rejects mismatched revisions. Results go to out/vaaa-study, one directory per case. Keep all original directories locally. Copy each member's case directories into a common out/vaaa-study tree without overwriting another case. For a compact handoff retain done.json, run.log, run_summary.json, packets, chunks, handoffs and ampdu traces when present, all paper text and native audit outputs, and run_vaaa.json for VAAA in S1–S4 or run_paper_vaaa.json for VAAA in A/B. The remaining diagnostic traces may stay on the member machine. A rerun validates completed cases. Move an incomplete case directory aside before retrying. Never append to a previous average file.
+From the ns-3 root unpack the five trusted member ZIPs directly into the same empty `out/vaaa-study/` directory. Keep the individual case folders directly below that directory. For example, one expected path is `out/vaaa-study/A_algo-vaaa_ctrlsta-1_resetho-1_seed-1/done.json`. Use the same checkout as all five members. Plotting needs NumPy and Matplotlib.
 
 ```bash
 python3 scratch/wifi-sweet-spot/tools/vaaa_study.py collect

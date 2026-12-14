@@ -1,4 +1,6 @@
 #!/bin/bash
+# Historical reproduction only. For the VAAA team study see docs/TEAM_GUIDE.md.
+echo "Standalone run. For VAAA team results use tools/vaaa_study.py instead." >&2
 # Experiment B of the paper (Fig. 4-9): the runs of legacy/sh/test4xx.sh and
 # test52x.sh, with sweet-spot-paper. 16 APs, 60 s, N TCP download users and N
 # VoIP upload users, for every N and seed of the original script.

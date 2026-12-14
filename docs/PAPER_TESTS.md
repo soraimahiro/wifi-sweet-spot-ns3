@@ -1,3 +1,5 @@
+> Historical reproduction · [Current VAAA study](vaaa-study.md) · [本次五人分工](TEAM_GUIDE.md)
+
 # 論文各個 test 的對照
 
 `legacy/sh/` 裡是原作者的腳本，每個 test 一支，呼叫 v199（或 v199b11～b16）。

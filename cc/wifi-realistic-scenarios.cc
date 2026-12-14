@@ -559,7 +559,7 @@ main(int argc, char* argv[])
     cmd.AddValue("controlInterval", "Controller/KPI sampling interval [s]", controlInterval);
     cmd.AddValue("m2Increase", "Method #2 increase factor (default 1.618 as test521)", m2Increase);
     cmd.AddValue("m2Decrease", "Method #2 decrease factor (default 0.618 as test521)", m2Decrease);
-    cmd.AddValue("stepAdjust", "Method #1 linear step [bytes]", stepAdjust);
+    cmd.AddValue("stepAdjust", "Linear step [bytes]. M1 subtracts one step, m1-orig subtracts ten.", stepAdjust);
     cmd.AddValue("extraBgStas", "Additional background TCP download STAs (for pilot load tuning)", extraBgStas);
     cmd.AddValue("outputPrefix", "Prefix path for output files (_summary.json, _packets.csv, ...)", outputPrefix);
     cmd.AddValue("gitCommit", "Git commit hash recorded into _summary.json for reproducibility", gitCommit);
