@@ -1,5 +1,9 @@
 # VAAA for Wi-Fi A-MPDU aggregation
 
+**New AP-only experiments** · [Jitter study and five-member assignments](docs/extension.md) · [Original results and pilot log](docs/extension-results.md) · [繁體中文](docs/extension-zh.md)
+
+The original benchmark below uses a separate runner. Keep its returns with the original study revision.
+
 [Research progression and presentation notes](docs/research-progression.md) — paper reproduction, Four-Delay and VAAA.
 
 [繁體中文](README.zh-TW.md) · [Team instructions](docs/vaaa-study.md) · [Algorithm and pilots](docs/vaaa.md) · [Experiment design](docs/experiment_design.md)

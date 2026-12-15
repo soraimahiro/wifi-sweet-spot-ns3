@@ -1,5 +1,7 @@
 # From paper reproduction to Four-Delay and VAAA
 
+[Original batch results and the next VAAA experiments](extension-results.md) · [New AP-only study](extension.md)
+
 [中文簡報講稿](#zh) · [Experiment records](history.md) · [VAAA implementation](vaaa.md)
 
 **Opening question.** A Wi-Fi sender can put more frames into one transmission to carry more TCP data. What happens to a voice packet that arrives just after that transmission starts?

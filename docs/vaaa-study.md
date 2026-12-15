@@ -1,5 +1,7 @@
 # VAAA team study
 
+For AP-only jitter experiments see [the extension](extension.md). To recover or verify the original returns, use the original simulator checkout at ccab8dd with its existing runtime and outputs. This branch changes simulator sources.
+
 [繁體中文操作指南](TEAM_GUIDE.md) · [Algorithm and pilot results](vaaa.md)
 
 One matched block per member. Member 1 runs RngRun 1, member 2 runs 2, and so on through 5. Each runs 143 simulations on their own machine. Keep the same revision and patched ns-3.48 sources across machines. One member's machine and random run are confounded, so compare algorithms within each block before averaging. This protocol supersedes the older division by scenario only for this study.
