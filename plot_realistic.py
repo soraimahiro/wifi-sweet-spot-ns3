@@ -29,16 +29,18 @@ T_CRIT_95 = {
     9: 2.262,
 }
 
-ALGO_ORDER = ["vaaa", "four-delay", "noagg", "always", "m1", "m1-orig", "m2", "m2-double"]
+ALGO_ORDER = ["vaaa", "vaaa-window", "four-delay", "noagg", "always", "m1", "m1-orig", "m2", "m2-double"]
+# Okabe-Ito colorblind-safe palette (high-contrast solid colors + distinct markers)
 ALGO_STYLE = {
-    "noagg": ("No-Agg", "#1f77b4", "o"),
-    "always": ("Always-Agg", "#d62728", "s"),
-    "m1": ("Method #1 (±3k)", "#2ca02c", "^"),
-    "m1-orig": ("Method #1 v199 (-30k/+3k)", "#8c564b", "v"),
-    "m2": ("M2 (1.618)", "#ff7f0e", "D"),
-    "vaaa": ("VAAA", "#008080", "P"),
-    "m2-double": ("M2 (2.0)", "#555555", "x"),
-    "four-delay": ("Four-Delay", "#9467bd", "*"),
+    "noagg": ("No-Agg", "#4D4D4D", "o"),
+    "always": ("Always-Agg", "#D55E00", "s"),
+    "m1": ("Method #1", "#009E73", "^"),
+    "m1-orig": ("Method #1 (v199)", "#8C564B", "v"),
+    "m2": ("Method #2", "#E69F00", "D"),
+    "vaaa": ("VAAA", "#0072B2", "P"),
+    "vaaa-window": ("VAAA-Window (AP-only)", "#0072B2", "P"),
+    "m2-double": ("Method #2 (2.0)", "#56B4E9", "x"),
+    "four-delay": ("Four-Delay", "#CC79A7", "*"),
 }
 
 
@@ -84,117 +86,129 @@ def load_runs(input_dir: Path) -> list[tuple[Path, dict]]:
 
 def plot_fig3_pareto(primary: dict[tuple[str, str], list[dict]], out_dir: Path) -> None:
     scenarios = [sc for sc in ["s1", "s2a", "s2b", "s3", "s4"] if any((sc, a) in primary for a in ALGO_ORDER)]
-    if not scenarios:
+    algos = [a for a in ALGO_ORDER if any((sc, a) in primary for sc in scenarios)]
+    if not scenarios or not algos:
         return
-    titles = {
-        "s1": "S1: Living Room (Mixed)",
-        "s2a": "S2a: Multitasking (AC_VO + FIFO)",
-        "s2b": "S2b: Multitasking (AC_BE + FIFO)",
-        "s3": "S3: Office Roaming (2 AP)",
-        "s4": "S4: Neighbor OBSS (Ch 36)",
+
+    sc_labels = {
+        "s1": "S1: Living Room\n(Mixed)",
+        "s2a": "S2a: Multitask\n(AC_VO + FIFO)",
+        "s2b": "S2b: Multitask\n(AC_BE + FIFO)",
+        "s3": "S3: Roaming\n(2 AP)",
+        "s4": "S4: Neighbor\n(OBSS Ch 36)",
     }
-    fig, axes = plt.subplots(2, 3, figsize=(15, 8.5))
-    axes_flat = axes.flatten()
-    handles = {}
-    for idx, sc in enumerate(scenarios):
-        ax = axes_flat[idx]
-        ax.set_title(titles[sc])
-        plotted = False
-        for algo in ALGO_ORDER:
+
+    fig, (ax_lat, ax_thr) = plt.subplots(2, 1, figsize=(12.5, 7.6), sharex=True)
+    x = np.arange(len(scenarios))
+    n_algos = len(algos)
+    w = min(0.13, 0.80 / max(n_algos, 1))
+
+    for idx, algo in enumerate(algos):
+        label, color, _ = ALGO_STYLE[algo]
+        offset = (idx - (n_algos - 1) / 2.0) * w
+        lat_m, lat_e = [], []
+        thr_m, thr_e = [], []
+        for sc in scenarios:
             runs = primary.get((sc, algo), [])
-            if not runs:
-                continue
             xs = [voip_metric(r, "p95_delay_ms") for r in runs]
+            xs = [v for v in xs if not math.isnan(v)]
             ys = [r["tcp"]["total_mbps"] for r in runs]
-            xs = [x for x in xs if not math.isnan(x)]
-            if not xs:
-                continue
-            label, color, marker = ALGO_STYLE[algo]
-            ax.errorbar(
-                float(np.mean(xs)),
-                float(np.mean(ys)),
-                xerr=ci95(xs),
-                yerr=ci95(ys),
-                label=label,
-                color=color,
-                marker=marker,
-                markersize=10 if algo == "vaaa" else 8,
-                zorder=5 if algo == "vaaa" else 2,
-                capsize=3,
-            )
-            plotted = True
-        ax.axvline(4.0, color="gray", linestyle="--", linewidth=1.0, alpha=0.7)
-        ax.set_xlabel("VoIP P95 Delay (ms)  [Lower is Better]")
-        ax.set_ylabel("TCP Throughput (Mbps)  [Higher is Better]")
-        ax.grid(True, linestyle=":", alpha=0.6)
-        if plotted:
-            symbols, labels = ax.get_legend_handles_labels()
-            handles.update(zip(labels, symbols))
-    for unused in axes_flat[len(scenarios):]:
-        unused.axis("off")
-    if handles:
-        axes_flat[-1].legend(handles.values(), handles.keys(), loc="center", frameon=False)
-    fig.suptitle("Voice delay and bulk TCP throughput by scenario (upper left is better)")
-    fig.tight_layout()
+            lat_m.append(float(np.mean(xs)) if xs else float("nan"))
+            lat_e.append(ci95(xs))
+            thr_m.append(float(np.mean(ys)) if ys else 0.0)
+            thr_e.append(ci95(ys))
+
+        ax_lat.bar(x + offset, lat_m, w, yerr=lat_e, label=label, color=color, alpha=0.92, capsize=2)
+        ax_thr.bar(x + offset, thr_m, w, yerr=thr_e, label=label, color=color, alpha=0.92, capsize=2)
+
+    ax_lat.set_yscale("log")
+    ax_lat.set_ylim(1.0, 150.0)
+    ax_lat.set_yticks([1, 2, 4, 10, 20, 50, 100])
+    ax_lat.get_yaxis().set_major_formatter(plt.ScalarFormatter())
+    ax_lat.axhline(4.0, color="red", linestyle="--", linewidth=1.2, alpha=0.8, label="4 ms budget")
+    ax_lat.set_ylabel("VoIP P95 Delay (ms, log)")
+    ax_lat.set_title("(a) VoIP P95 Delay Across Scenarios [Lower is Better]")
+    ax_lat.grid(True, axis="y", which="both", linestyle=":", alpha=0.55)
+
+    ax_thr.set_ylabel("Bulk TCP Throughput (Mbps)")
+    ax_thr.set_title("(b) Bulk TCP Throughput Across Scenarios [Higher is Better]")
+    ax_thr.set_xticks(x, [sc_labels[sc] for sc in scenarios])
+    ax_thr.grid(True, axis="y", linestyle=":", alpha=0.6)
+
+    handles, labels = ax_lat.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=min(len(labels), 7), frameon=False, bbox_to_anchor=(0.5, 0.96), fontsize=9)
+    fig.suptitle("Fig. 3: Cross-Scenario VoIP Delay & Bulk TCP Throughput Overview (5 seeds, 95% CI)", y=0.995)
+    fig.tight_layout(rect=(0, 0, 1, 0.92), h_pad=1.6)
     fig.savefig(out_dir / "fig3_pareto.png", dpi=200)
     plt.close(fig)
     print(f"[plot_realistic] Saved {out_dir / 'fig3_pareto.png'}")
 
 
 def plot_fig4_s1_waveform(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -> None:
-    # Pick seed 1 dynamic runs from s1
+    # Pick seed 1 dynamic runs from s1 (and seed 6 for AP-only vaaa-window extension)
     s1_runs = [
         (p, r)
         for p, r in runs_by_path
         if r["scenario"] == "s1"
-        and r["control_stas"]
-        and r["rng_run"] == 1
-        and r["algo"] in ("m1", "m1-orig", "m2", "four-delay", "m2-double", "vaaa")
+        and (
+            (
+                r["control_stas"]
+                and r["rng_run"] == 1
+                and r["algo"] in ("m1", "m1-orig", "m2", "four-delay", "m2-double", "vaaa")
+            )
+            or (r["algo"] == "vaaa-window" and r["rng_run"] == 6)
+        )
     ]
     if not s1_runs:
         return
-    fig, (ax_delay, ax_ampdu) = plt.subplots(2, 1, figsize=(11, 6.5), sharex=True)
+
+    # Sort consistently by ALGO_ORDER
+    order_idx = {a: i for i, a in enumerate(ALGO_ORDER)}
+    s1_runs.sort(key=lambda item: order_idx.get(item[1]["algo"], 99))
+
+    bin_w = 0.5  # 0.5 s aggregation window for clean mean & jitter (std dev) curves
+    bins = np.arange(10.0, 35.0 + bin_w, bin_w)
+    centers = 0.5 * (bins[:-1] + bins[1:])
+
+    fig, (ax_mean, ax_std) = plt.subplots(2, 1, figsize=(11, 6.2), sharex=True)
     for p, r in s1_runs:
         algo = r["algo"]
         label, color, _ = ALGO_STYLE[algo]
         pkt_csv = Path(str(p).replace("_summary.json", "_packets.csv"))
-        if pkt_csv.exists():
-            ts_list, d_list = [], []
-            with pkt_csv.open() as f:
-                for row in csv.DictReader(f):
-                    if "voip" in row["flow"]:
-                        t = float(row["rx_s"])
-                        if 10.0 <= t <= 35.0:
-                            ts_list.append(t)
-                            d_list.append(float(row["delay_ms"]))
-            if ts_list:
-                ax_delay.plot(ts_list, d_list, label=label, color=color, alpha=0.75, linewidth=0.9)
+        if not pkt_csv.exists():
+            continue
+        bucket: list[list[float]] = [[] for _ in range(len(centers))]
+        with pkt_csv.open() as f:
+            for row in csv.DictReader(f):
+                if "voip" in row["flow"]:
+                    t = float(row["rx_s"])
+                    if 10.0 <= t < 35.0:
+                        bi = int((t - 10.0) / bin_w)
+                        if 0 <= bi < len(centers):
+                            bucket[bi].append(float(row["delay_ms"]))
+        means = [float(np.mean(b)) if b else float("nan") for b in bucket]
+        stds = [float(np.std(b, ddof=1)) if len(b) > 1 else float("nan") for b in bucket]
+        lw = 2.1 if algo.startswith("vaaa") else 1.4
+        alpha = 0.95 if algo.startswith("vaaa") else 0.88
+        ax_mean.plot(centers, means, label=label, color=color, linewidth=lw, alpha=alpha)
+        ax_std.plot(centers, stds, label=label, color=color, linewidth=lw, alpha=alpha)
 
-        amp_txt = Path(str(p).replace("_summary.json", "_ampdu.txt"))
-        if algo != "vaaa" and amp_txt.exists():
-            ts_a, bytes_a = [], []
-            for line in amp_txt.read_text().splitlines()[1:]:
-                parts = line.split("\t")
-                if len(parts) >= 5 and parts[2].strip() == "AP":
-                    t = float(parts[0])
-                    if 10.0 <= t <= 35.0:
-                        ts_a.append(t)
-                        bytes_a.append(int(parts[4]))
-            if ts_a:
-                ax_ampdu.step(ts_a, bytes_a, where="post", label=label, color=color, linewidth=1.3)
+    ax_mean.axhline(4.0, color="red", linestyle="--", linewidth=1.1, label="4 ms budget")
+    ax_mean.set_ylabel("0.5 s Mean Delay (ms)")
+    ax_mean.set_title("(a) VoIP 0.5 s Window Mean Delay")
+    ax_mean.set_ylim(bottom=0)
+    ax_mean.grid(True, linestyle=":", alpha=0.6)
 
-    ax_delay.axhline(4.0, color="red", linestyle="--", linewidth=1.0, label="4 ms reference")
-    ax_delay.set_ylabel("VoIP Packet Delay (ms)")
-    ax_delay.set_title("Fig. 4: Scenario 1 Microscopic Waveform (Seed 1)")
-    ax_delay.grid(True, linestyle=":", alpha=0.6)
-    ax_delay.legend(fontsize=8)
+    ax_std.set_xlabel("Simulation Time (s)")
+    ax_std.set_ylabel("0.5 s Delay Std Dev (ms)")
+    ax_std.set_title("(b) VoIP 0.5 s Window Delay Jitter (Std Dev)")
+    ax_std.set_ylim(bottom=0)
+    ax_std.grid(True, linestyle=":", alpha=0.6)
 
-    ax_ampdu.set_xlabel("Simulation Time (s)")
-    ax_ampdu.set_ylabel("AP Max A-MPDU (bytes)")
-    ax_ampdu.grid(True, linestyle=":", alpha=0.6)
-    ax_ampdu.legend(fontsize=8)
-
-    fig.tight_layout()
+    handles, labels = ax_mean.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=min(len(labels), 5), frameon=False, bbox_to_anchor=(0.5, 0.955), fontsize=9)
+    fig.suptitle("Fig. 4: Scenario 1 VoIP Delay Stability & Jitter Over Time (Seed 1, 0.5 s Window)", y=0.995)
+    fig.tight_layout(rect=(0, 0, 1, 0.91), h_pad=1.4)
     fig.savefig(out_dir / "fig4_s1_waveform.png", dpi=200)
     plt.close(fig)
     print(f"[plot_realistic] Saved {out_dir / 'fig4_s1_waveform.png'}")
@@ -204,45 +218,83 @@ def plot_fig5_s1_qoe(primary: dict[tuple[str, str], list[dict]], ablation_ap_onl
     algos = [a for a in ALGO_ORDER if ("s1", a) in primary]
     if not algos:
         return
-    fig, axes = plt.subplots(1, 3, figsize=(13, 4.3))
+    fig, axes = plt.subplots(2, 2, figsize=(12.2, 8.0))
+    ax_voip, ax_game = axes[0]
+    ax_4k, ax_abl = axes[1]
     x = np.arange(len(algos))
     labels = [ALGO_STYLE[a][0] for a in algos]
-    colors = [ALGO_STYLE[a][1] for a in algos]
 
-    # (a) VoIP >4ms violation rate
+    def annotate_bars(ax, bars, errs, fmt="{:.1f}", pad_frac=0.03):
+        ymax = max((b.get_height() + e for b, e in zip(bars, errs)), default=1.0)
+        ymax = max(ymax, 1.0)
+        ax.set_ylim(0, ymax * 1.20)
+        pad = ymax * pad_frac
+        for b, e in zip(bars, errs):
+            h = b.get_height()
+            ax.text(b.get_x() + b.get_width() / 2, h + e + pad, fmt.format(h), ha="center", va="bottom", fontsize=8)
+
+    # (a) VoIP >4ms violation rate (unified green)
     vals = [[voip_metric(r, "over_4ms_pct") for r in primary[("s1", a)]] for a in algos]
-    axes[0].bar(x, [np.mean(v) for v in vals], yerr=[ci95(v) for v in vals], color=colors, capsize=3)
-    axes[0].set_title("VoIP >4 ms Violation (%)")
-    axes[0].set_xticks(x, labels, rotation=35, ha="right")
-    axes[0].grid(True, axis="y", linestyle=":", alpha=0.6)
+    means = [float(np.mean(v)) for v in vals]
+    errs = [ci95(v) for v in vals]
+    bars = ax_voip.bar(x, means, yerr=errs, color="#2ca02c", alpha=0.88, capsize=3)
+    annotate_bars(ax_voip, bars, errs, "{:.1f}%")
+    ax_voip.set_title("(a) VoIP >4 ms Violation Rate (%) [Lower is Better]")
+    ax_voip.set_ylabel("Violation Rate (%)")
+    ax_voip.set_xticks(x, labels, rotation=28, ha="right")
+    ax_voip.grid(True, axis="y", linestyle=":", alpha=0.6)
 
-    # (b) Gaming P99 delay
+    # (b) Gaming P99 delay (unified blue)
     vals = [[game_metric(r, "p99_delay_ms") for r in primary[("s1", a)]] for a in algos]
-    axes[1].bar(x, [np.mean(v) for v in vals], yerr=[ci95(v) for v in vals], color=colors, capsize=3)
-    axes[1].set_title("Gaming UDP P99 Delay (ms)")
-    axes[1].set_xticks(x, labels, rotation=35, ha="right")
-    axes[1].grid(True, axis="y", linestyle=":", alpha=0.6)
+    means = [float(np.mean(v)) for v in vals]
+    errs = [ci95(v) for v in vals]
+    bars = ax_game.bar(x, means, yerr=errs, color="#1f77b4", alpha=0.88, capsize=3)
+    annotate_bars(ax_game, bars, errs, "{:.0f}")
+    ax_game.set_title("(b) Gaming UDP P99 Delay (ms) [Lower is Better]")
+    ax_game.set_ylabel("P99 Delay (ms)")
+    ax_game.set_xticks(x, labels, rotation=28, ha="right")
+    ax_game.grid(True, axis="y", linestyle=":", alpha=0.6)
 
-    # (c) 4K Rebuffer-free ratio OR AP-only vs bidirectional ablation
+    # (c) 4K Rebuffer-free ratio (unified orange)
+    vals = [[r["chunks_4k"]["rebuffer_free_pct"] for r in primary[("s1", a)]] for a in algos]
+    means = [float(np.mean(v)) for v in vals]
+    errs = [ci95(v) for v in vals]
+    bars = ax_4k.bar(x, means, yerr=errs, color="#ff7f0e", alpha=0.88, capsize=3)
+    annotate_bars(ax_4k, bars, errs, "{:.1f}%")
+    ax_4k.set_ylim(0, 118)
+    ax_4k.set_title("(c) 4K Streaming Rebuffer-Free Ratio (%) [Higher is Better]")
+    ax_4k.set_ylabel("Rebuffer-Free Ratio (%)")
+    ax_4k.set_xticks(x, labels, rotation=28, ha="right")
+    ax_4k.grid(True, axis="y", linestyle=":", alpha=0.6)
+
+    # (d) Control scope ablation: AP-only vs AP+STA
     if ablation_ap_only:
-        ab_algos = [a for a in algos if a in ablation_ap_only]
+        ab_algos = [
+            a
+            for a in algos
+            if a in ablation_ap_only and any(r["control_stas"] for r in primary[("s1", a)])
+        ]
         xa = np.arange(len(ab_algos))
         w = 0.35
         bi = [float(np.mean([voip_metric(r, "p95_delay_ms") for r in primary[("s1", a)]])) for a in ab_algos]
         ap = [float(np.mean([voip_metric(r, "p95_delay_ms") for r in ablation_ap_only[a]])) for a in ab_algos]
-        axes[2].bar(xa - w / 2, ap, w, label="AP-only control", color="#8c564b")
-        axes[2].bar(xa + w / 2, bi, w, label="AP + STA control", color="#17becf")
-        axes[2].set_title("Ablation: VoIP P95 Delay (ms)")
-        axes[2].set_xticks(xa, [ALGO_STYLE[a][0] for a in ab_algos], rotation=35, ha="right")
-        axes[2].legend(fontsize=8)
+        b1 = ax_abl.bar(xa - w / 2, ap, w, label="AP-only control", color="#8c564b", alpha=0.9)
+        b2 = ax_abl.bar(xa + w / 2, bi, w, label="AP + STA control", color="#17becf", alpha=0.9)
+        ymax = max(ap + bi, default=1.0)
+        ax_abl.set_ylim(0, ymax * 1.25)
+        for b in list(b1) + list(b2):
+            h = b.get_height()
+            ax_abl.text(b.get_x() + b.get_width() / 2, h + ymax * 0.02, f"{h:.1f}", ha="center", va="bottom", fontsize=8)
+        ax_abl.axhline(4.0, color="red", linestyle="--", linewidth=1.0, alpha=0.7, label="4 ms budget")
+        ax_abl.set_title("(d) Control Scope Ablation: VoIP P95 Delay (ms)")
+        ax_abl.set_ylabel("VoIP P95 Delay (ms)")
+        ax_abl.set_xticks(xa, [ALGO_STYLE[a][0] for a in ab_algos], rotation=28, ha="right")
+        ax_abl.legend(fontsize=8, loc="upper left")
     else:
-        vals = [[r["chunks_4k"]["rebuffer_free_pct"] for r in primary[("s1", a)]] for a in algos]
-        axes[2].bar(x, [np.mean(v) for v in vals], yerr=[ci95(v) for v in vals], color=colors, capsize=3)
-        axes[2].set_title("4K Rebuffer-free Ratio (%)")
-        axes[2].set_xticks(x, labels, rotation=35, ha="right")
-    axes[2].grid(True, axis="y", linestyle=":", alpha=0.6)
+        ax_abl.axis("off")
+    ax_abl.grid(True, axis="y", linestyle=":", alpha=0.6)
 
-    fig.suptitle("Fig. 5: Scenario 1 Multi-Application QoE & Control Ablation")
+    fig.suptitle("Fig. 5: Scenario 1 Multi-Application QoE & Control Ablation (5 seeds, 95% CI)")
     fig.tight_layout()
     fig.savefig(out_dir / "fig5_s1_qoe_ablation.png", dpi=200)
     plt.close(fig)
@@ -275,7 +327,8 @@ def plot_fig6_s2_cdf(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -> No
             arr = np.sort(delays)
             cdf = np.linspace(0.0, 100.0, len(arr))
             label, color, _ = ALGO_STYLE[algo]
-            ax.plot(arr, cdf, label=label, color=color, linewidth=1.4)
+            lw = 2.0 if algo.startswith("vaaa") else 1.5
+            ax.plot(arr, cdf, label=label, color=color, linewidth=lw)
         ax.set_xscale("log")
         ax.axvline(4.0, color="gray", linestyle="--", linewidth=1.0)
         ax.axhline(95.0, color="gray", linestyle=":", linewidth=1.0)
@@ -292,7 +345,11 @@ def plot_fig6_s2_cdf(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -> No
 
 
 def plot_fig7_s3_handoff(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -> None:
-    s3_runs = [(p, r) for p, r in runs_by_path if r["scenario"] == "s3"]
+    s3_runs = [
+        (p, r)
+        for p, r in runs_by_path
+        if r["scenario"] == "s3" and int(r["reset_on_handoff"]) == 1
+    ]
     if not s3_runs:
         return
     bins = np.linspace(-3.0, 5.0, 33)  # 0.25 s bins
@@ -300,12 +357,15 @@ def plot_fig7_s3_handoff(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -
 
     groups: dict[str, list[tuple[Path, dict]]] = defaultdict(list)
     for p, r in s3_runs:
-        key = f"{r['algo']}_reset{int(r['reset_on_handoff'])}"
-        groups[key].append((p, r))
+        groups[r["algo"]].append((p, r))
 
-    fig, ax = plt.subplots(figsize=(9.5, 4.8))
+    order_idx = {a: i for i, a in enumerate(ALGO_ORDER)}
+    sorted_algos = sorted(groups.keys(), key=lambda a: order_idx.get(a, 99))
+
+    fig, (ax, ax_tcp) = plt.subplots(1, 2, figsize=(13.5, 4.8), gridspec_kw={"width_ratios": [1.85, 1.0]})
     plotted = False
-    for key, items in sorted(groups.items()):
+    for algo in sorted_algos:
+        items = groups[algo]
         bin_vals: list[list[float]] = [[] for _ in range(len(centers))]
         for p, _ in items:
             ho_csv = Path(str(p).replace("_summary.json", "_handoffs.csv"))
@@ -332,7 +392,13 @@ def plot_fig7_s3_handoff(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -
                                 bin_vals[bi].append(d)
         means = [float(np.mean(v)) if v else float("nan") for v in bin_vals]
         if any(not math.isnan(m) for m in means):
-            ax.plot(centers, means, marker="o", markersize=3, label=key)
+            base_label, color, marker = ALGO_STYLE.get(algo, (algo, None, "o"))
+            if algo == "noagg":
+                ax.plot(centers, means, linestyle="--", linewidth=1.6, color=color, alpha=0.95, label=f"{base_label} (ref)", zorder=6)
+            elif algo.startswith("vaaa"):
+                ax.plot(centers, means, linestyle="-", marker=marker, markersize=4.8, linewidth=2.2, color=color, label=base_label, zorder=5)
+            else:
+                ax.plot(centers, means, linestyle="-", marker="o", markersize=3, linewidth=1.4, color=color, alpha=0.88, label=base_label, zorder=3)
             plotted = True
 
     if not plotted:
@@ -340,11 +406,28 @@ def plot_fig7_s3_handoff(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -
         return
     ax.axvline(0.0, color="red", linestyle="--", linewidth=1.2, label="Handoff event (t = 0)")
     ax.axhline(4.0, color="gray", linestyle=":", linewidth=1.0, label="4 ms budget")
-    ax.set_title("Fig. 7: Scenario 3 Event-Aligned VoIP Uplink Delay Around Handoff")
+    ax.set_title("(a) Event-Aligned VoIP Uplink Delay Around Handoff")
     ax.set_xlabel("Time Relative to Handoff Δt (s)")
     ax.set_ylabel("VoIP Uplink Delay (ms)")
     ax.grid(True, linestyle=":", alpha=0.6)
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=8, ncol=2, loc="upper right")
+
+    # (b) S3 Bulk TCP Throughput (unified single color) to contrast VAAA vs No-Agg
+    x = np.arange(len(sorted_algos))
+    tcp_means = [float(np.mean([r["tcp"]["total_mbps"] for _, r in groups[a]])) for a in sorted_algos]
+    tcp_errs = [ci95([r["tcp"]["total_mbps"] for _, r in groups[a]]) for a in sorted_algos]
+    bars = ax_tcp.bar(x, tcp_means, yerr=tcp_errs, color="#1f77b4", alpha=0.88, capsize=3)
+    ymax = max((m + e for m, e in zip(tcp_means, tcp_errs)), default=1.0)
+    ax_tcp.set_ylim(0, ymax * 1.18)
+    for b, e in zip(bars, tcp_errs):
+        h = b.get_height()
+        ax_tcp.text(b.get_x() + b.get_width() / 2, h + e + ymax * 0.02, f"{h:.1f}", ha="center", va="bottom", fontsize=8)
+    ax_tcp.set_title("(b) S3 Bulk TCP Throughput (Mbps)")
+    ax_tcp.set_ylabel("TCP Throughput (Mbps)")
+    ax_tcp.set_xticks(x, [ALGO_STYLE.get(a, (a,))[0] for a in sorted_algos], rotation=30, ha="right")
+    ax_tcp.grid(True, axis="y", linestyle=":", alpha=0.6)
+
+    fig.suptitle("Fig. 7: Scenario 3 Office Roaming Handoff Recovery & Throughput (5 seeds)")
     fig.tight_layout()
     fig.savefig(out_dir / "fig7_s3_handoff.png", dpi=200)
     plt.close(fig)
@@ -355,34 +438,63 @@ def plot_fig8_s4_obss(primary: dict[tuple[str, str], list[dict]], out_dir: Path)
     algos = [a for a in ALGO_ORDER if ("s4", a) in primary]
     if not algos:
         return
-    fig, (ax_thr, ax_lat) = plt.subplots(1, 2, figsize=(11, 4.5))
+    fig, (ax_thr, ax_share, ax_lat) = plt.subplots(1, 3, figsize=(15.0, 4.7))
     x = np.arange(len(algos))
     w = 0.35
     labels = [ALGO_STYLE[a][0] for a in algos]
 
+    # (a) Home TCP: S1 vs S4
     s1_thr = [float(np.mean([r["tcp"]["total_mbps"] for r in primary.get(("s1", a), [])])) if ("s1", a) in primary else 0.0 for a in algos]
     s4_thr = [float(np.mean([r["tcp"]["total_mbps"] for r in primary[("s4", a)]])) for a in algos]
     ax_thr.bar(x - w / 2, s1_thr, w, label="S1 (No neighbor)", color="#4c72b0")
-    ax_thr.bar(x + w / 2, s4_thr, w, label="S4 (Co-channel OBSS)", color="#dd8452")
-    ax_thr.set_title("Home TCP Throughput: S1 vs. S4")
+    b_s4 = ax_thr.bar(x + w / 2, s4_thr, w, label="S4 (Co-channel OBSS)", color="#dd8452")
+    for b in b_s4:
+        h = b.get_height()
+        ax_thr.text(b.get_x() + b.get_width() / 2, h + 0.8, f"{h:.1f}", ha="center", va="bottom", fontsize=7.5)
+    ymax_thr = max(s1_thr + s4_thr, default=1.0)
+    ax_thr.set_ylim(0, ymax_thr * 1.24)
+    ax_thr.set_title("(a) Home TCP Throughput: S1 vs. S4")
     ax_thr.set_ylabel("TCP Throughput (Mbps)")
-    ax_thr.set_xticks(x, labels, rotation=35, ha="right")
+    ax_thr.set_xticks(x, labels, rotation=30, ha="right")
     ax_thr.grid(True, axis="y", linestyle=":", alpha=0.6)
     ax_thr.legend(fontsize=8)
 
+    # (b) S4 Channel Share: Home vs Neighbor TCP
+    s4_nbr = [float(np.mean([r["tcp"].get("neighbor_mbps", 0.0) for r in primary[("s4", a)]])) for a in algos]
+    b_h = ax_share.bar(x - w / 2, s4_thr, w, label="Home TCP", color="#1f77b4")
+    b_n = ax_share.bar(x + w / 2, s4_nbr, w, label="Neighbor TCP", color="#999999")
+    ymax_share = max(s4_thr + s4_nbr, default=1.0)
+    ax_share.set_ylim(0, ymax_share * 1.18)
+    for b in b_h:
+        h = b.get_height()
+        ax_share.text(b.get_x() + b.get_width() / 2, h + ymax_share * 0.015, f"{h:.1f}", ha="center", va="bottom", fontsize=7.5)
+    for b in b_n:
+        h = b.get_height()
+        ax_share.text(b.get_x() + b.get_width() / 2, h + ymax_share * 0.015, f"{h:.0f}", ha="center", va="bottom", fontsize=7.5)
+    ax_share.set_title("(b) S4 Channel Share: Home vs. Neighbor")
+    ax_share.set_ylabel("TCP Throughput (Mbps)")
+    ax_share.set_xticks(x, labels, rotation=30, ha="right")
+    ax_share.grid(True, axis="y", linestyle=":", alpha=0.6)
+    ax_share.legend(fontsize=8)
+
+    # (c) S4 VoIP P95 Delay & Time at minAmpdu (unified single color, generous headroom)
     s4_p95 = [float(np.mean([voip_metric(r, "p95_delay_ms") for r in primary[("s4", a)]])) for a in algos]
     s4_min = [float(np.mean([r["ampdu"]["min_ratio_pct"] for r in primary[("s4", a)]])) for a in algos]
-    bars = ax_lat.bar(x, s4_p95, color=[ALGO_STYLE[a][1] for a in algos])
+    bars = ax_lat.bar(x, s4_p95, color="#5b84b1", alpha=0.9)
+    ymax_lat = max(s4_p95, default=1.0)
+    ax_lat.set_ylim(0, ymax_lat * 1.28)
     for bar, mr, algo in zip(bars, s4_min, algos):
-        if algo == "vaaa":
-            continue
-        ax_lat.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.3, f"min:{mr:.0f}%", ha="center", fontsize=8)
-    ax_lat.set_title("S4 VoIP P95 Delay & Time at minAmpdu (%)")
+        h = bar.get_height()
+        lbl = f"{h:.1f} ms" if algo.startswith("vaaa") else f"{h:.1f} ms\n(min:{mr:.0f}%)"
+        ax_lat.text(bar.get_x() + bar.get_width() / 2, h + ymax_lat * 0.025, lbl, ha="center", va="bottom", fontsize=7.5)
+    ax_lat.axhline(4.0, color="red", linestyle="--", linewidth=1.0, alpha=0.75, label="4 ms budget")
+    ax_lat.set_title("(c) S4 VoIP P95 Delay & minAmpdu Lock")
     ax_lat.set_ylabel("VoIP P95 Delay (ms)")
-    ax_lat.set_xticks(x, labels, rotation=35, ha="right")
+    ax_lat.set_xticks(x, labels, rotation=30, ha="right")
     ax_lat.grid(True, axis="y", linestyle=":", alpha=0.6)
+    ax_lat.legend(fontsize=8, loc="lower right")
 
-    fig.suptitle("Fig. 8: Scenario 4 Co-Channel Neighbor OBSS Robustness")
+    fig.suptitle("Fig. 8: Scenario 4 Co-Channel Neighbor OBSS Robustness (5 seeds)")
     fig.tight_layout()
     fig.savefig(out_dir / "fig8_s4_obss.png", dpi=200)
     plt.close(fig)
@@ -415,7 +527,7 @@ def write_table2(primary: dict[tuple[str, str], list[dict]], out_dir: Path) -> N
             g99 = mean_std_str(g99_vals, ".1f") if g99_vals else "—"
             c4k_vals = [r["chunks_4k"]["rebuffer_free_pct"] for r in runs if r["chunks_4k"]["total"] > 0]
             c4k = mean_std_str(c4k_vals, ".1f") if c4k_vals else "—"
-            osc = "N/A" if algo == "vaaa" else mean_std_str([r["ampdu"]["oscillation_bytes"] for r in runs], ".0f")
+            osc = "N/A" if algo.startswith("vaaa") else mean_std_str([r["ampdu"]["oscillation_bytes"] for r in runs], ".0f")
             lines.append(
                 f"| `{sc}` | {ALGO_STYLE[algo][0]} | {tcp} | {nbr} | {p95_up} | {p95_dn} | {o4} | {loss} | {g99} | {c4k} | {osc} |"
             )
@@ -428,11 +540,29 @@ def write_table2(primary: dict[tuple[str, str], list[dict]], out_dir: Path) -> N
 def main() -> None:
     parser = argparse.ArgumentParser(description="Plot VAAA and matched baselines for S1–S4")
     parser.add_argument("--input-dir", type=Path, default=Path("out/vaaa-study/realistic"))
+    parser.add_argument(
+        "--extra-dir",
+        type=Path,
+        action="append",
+        default=[],
+        help="Optional extra directory containing <scenario>/*_summary.json (e.g. vaaa-window extension)",
+    )
+    parser.add_argument(
+        "--algos",
+        type=str,
+        default="",
+        help="Optional comma-separated whitelist of algorithms to include (e.g. noagg,always,m1,m2,four-delay,vaaa)",
+    )
     parser.add_argument("--output-dir", type=Path, default=Path("out/vaaa-study/figures"))
     args = parser.parse_args()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     runs_by_path = load_runs(args.input_dir)
+    for extra in args.extra_dir:
+        runs_by_path.extend(load_runs(extra))
+    if args.algos:
+        allowed = {a.strip() for a in args.algos.split(",") if a.strip()}
+        runs_by_path = [(p, r) for p, r in runs_by_path if r["algo"] in allowed]
     if not runs_by_path:
         raise SystemExit(f"No summaries in {args.input_dir}. Run tools/vaaa_study.py collect first.")
 
@@ -446,6 +576,8 @@ def main() -> None:
     ablation_ap_only: dict[str, list[dict]] = defaultdict(list)
     for _, r in runs_by_path:
         if r["control_stas"] and r["reset_on_handoff"]:
+            primary[(r["scenario"], r["algo"])].append(r)
+        elif r["algo"] == "vaaa-window" and r["reset_on_handoff"]:
             primary[(r["scenario"], r["algo"])].append(r)
         elif r["scenario"] == "s1" and not r["control_stas"]:
             ablation_ap_only[r["algo"]].append(r)

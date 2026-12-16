@@ -32,13 +32,14 @@ T_CRIT_95 = {
     14: 2.145,
 }
 
+# Okabe-Ito colorblind-safe palette (solid lines, distinct markers)
 PRESET_LABELS = {
-    "test411": ("No-Agg (noagg)", "#1f77b4", "o"),
-    "test412": ("Always-Agg (always)", "#d62728", "s"),
-    "test431": ("Method #1 ±3k (m1)", "#2ca02c", "^"),
-    "test431_orig": ("Method #1 v199 -30k/+3k (m1-orig)", "#8c564b", "v"),
-    "test521": ("Method #2 (m2)", "#ff7f0e", "D"),
-    "test_four_delay": ("Four-Delay (four-delay)", "#9467bd", "*"),
+    "test411": ("No-Agg", "#4D4D4D", "o"),
+    "test412": ("Always-Agg", "#D55E00", "s"),
+    "test431": ("Method #1", "#009E73", "^"),
+    "test431_orig": ("Method #1 (v199)", "#8C564B", "v"),
+    "test521": ("Method #2", "#E69F00", "D"),
+    "test_four_delay": ("Four-Delay", "#CC79A7", "*"),
 }
 
 
@@ -117,6 +118,7 @@ def main() -> None:
     ax_lat.set_title("VoIP Average Delay vs. Users (N)")
     ax_lat.set_xlabel("Number of TCP / VoIP users (N)")
     ax_lat.set_ylabel("VoIP Average Delay (ms)")
+    ax_lat.set_ylim(bottom=0)
     ax_lat.grid(True, linestyle=":", alpha=0.6)
     ax_lat.legend(fontsize=8)
 

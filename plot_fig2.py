@@ -43,7 +43,7 @@ def read_kpis(path):
     return df
 
 
-def plot_panel(ax, df, label, show_label=True):
+def plot_panel(ax, df, label, show_label=True, title=None):
     voip = df[df["app"] == "VoIP_upload"]
     tcp = df[df["app"] == "TCP_download"].groupby("t")["thr"].sum() / 1e6
 
@@ -52,7 +52,7 @@ def plot_panel(ax, df, label, show_label=True):
     ax.set_ylim(0, TCP_YMAX_MBPS)
     ax.set_ylabel("Throughput [Mbps]", fontweight="bold")
     ax.set_xlabel("Simulation time [s]", fontweight="bold")
-    ax.set_title("Throughput TCP and Delay UDP", fontweight="bold", fontsize=11)
+    ax.set_title(title if title else "Throughput TCP and Delay UDP", fontweight="bold", fontsize=11)
     ax.grid(color="#D9D9D9", lw=0.6)
     ax.set_axisbelow(True)
 
@@ -114,8 +114,42 @@ def plot_ampdu(name, label):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--study-dir", type=Path)
+    parser.add_argument("--vaaa-dir", type=Path, help="Directory with A_algo-*_seed-<run>/run_paper_KPIs.txt")
+    parser.add_argument("--output", type=Path, help="Output PNG path (for --vaaa-dir mode)")
     parser.add_argument("--run", type=int, default=2)
     args = parser.parse_args()
+    if args.vaaa_dir:
+        specs = [
+            ("noagg", "(a) No-Agg"),
+            ("always", "(b) Always-Agg"),
+            ("m1", "(c) Method #1"),
+            ("m2", "(d) Method #2"),
+            ("four-delay", "(e) Four-Delay"),
+            ("vaaa", "(f) VAAA"),
+        ]
+        items = []
+        for algo, title in specs:
+            kpi = args.vaaa_dir / f"A_algo-{algo}_ctrlsta-1_resetho-1_seed-{args.run}" / "run_paper_KPIs.txt"
+            if kpi.is_file():
+                items.append((kpi, title))
+        if not items:
+            parser.error(f"No A_algo-*_seed-{args.run}/run_paper_KPIs.txt found in {args.vaaa_dir}")
+        ncols = 2
+        nrows = (len(items) + ncols - 1) // ncols
+        fig, axes = plt.subplots(nrows, ncols, figsize=(12.5, 3.6 * nrows), squeeze=False)
+        axes_flat = axes.flatten()
+        for ax, (path, title) in zip(axes_flat, items):
+            plot_panel(ax, read_kpis(path), title, show_label=False, title=title)
+        for unused in axes_flat[len(items):]:
+            unused.axis("off")
+        fig.suptitle(f"Fig. 1: Experiment A Single-AP Time Series (ns-3.48, Seed {args.run}, First {X_MAX_S} s)", fontsize=13, fontweight="bold")
+        fig.tight_layout(rect=(0, 0, 1, 0.96))
+        out = args.output if args.output else (OUT_DIR / "fig1_exp1_timeseries.png")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out, dpi=180)
+        print(f"saved {out}")
+        plt.close(fig)
+        return
     if args.study_dir:
         labels = ["off", "max", "geometric", "linear", "four-delay"]
         labels = [p for p in labels if
