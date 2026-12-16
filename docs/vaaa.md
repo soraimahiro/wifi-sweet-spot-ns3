@@ -1,12 +1,14 @@
 # VAAA
 
+This page details the original ideal-information controller. See the [four VAAA variants](vaaa-family.md) for jitter and local observations, and the [results](../results/README.md) for the full-duration comparison.
+
 VAAA limits how long an A-MPDU can occupy the channel before the next voice packet needs it. For example, if an uplink packet is expected in 1.8 ms, a competing aggregate may grow while its proposed PPDU fits within 1.8 ms. If the voice packet is already waiting, the sender may still transmit the first MPDU. Once voice is served, a longer aggregate can fit again.
 
-Select `--algo=vaaa` in either simulator. Follow the [five-member study](vaaa-study.md) for the patched runtime, experiment matrix and collection instructions. The batch fixes the end-to-end budget at 4 ms. There is no step size, gain, recovery timer or learned model.
+Select `--algo=vaaa` in either simulator. Follow the [AP-only study](extension.md) for the patched runtime, experiment matrix and collection instructions. The batch fixes the end-to-end budget at 4 ms. There is no step size, gain, recovery timer or learned model.
 
 ## Running VAAA
 
-For a team assignment use the [English](vaaa-study.md) or [Traditional Chinese](TEAM_GUIDE.md) guide. The batch selects VAAA explicitly. For a single smoke test on the same patched build run `bash scratch/wifi-sweet-spot/run.sh` from the ns-3 root. Standalone simulator defaults remain compatible with historical experiments. The study always supplies the method and M2 factors explicitly.
+For a team assignment use the [English](extension.md) or [Traditional Chinese](extension-zh.md) guide. The five-method core selects each controller explicitly. For a single smoke test on the same patched build run `bash scratch/wifi-sweet-spot/run.sh` from the ns-3 root. Standalone simulator defaults remain compatible with historical experiments. The study always supplies the method and M2 factors explicitly.
 
 ## Decision rule
 

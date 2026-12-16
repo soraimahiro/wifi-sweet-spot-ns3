@@ -6,13 +6,30 @@ from concurrent.futures import ThreadPoolExecutor
 import vaaa_study as old
 
 repo=old.REPO
-methods=('vaaa','vaaa-practical','vaaa-window','vaaa-window-practical','four-delay')
+VAAA_METHODS=('vaaa','vaaa-practical','vaaa-window','vaaa-window-practical')
+BASELINE='four-delay'
+# Preserve the full launch order used by the original extension fingerprint.
+methods=(*VAAA_METHODS,BASELINE)
+FOCUSED_LOADS=('B4','B8','B12','B16','B20')
+FOCUSED_METHODS=('vaaa-practical','vaaa-window-practical',BASELINE)
+
 def cases(member):
     seed=member+5
     for sc in old.SCENARIOS:
         for phase in ([-1,0,1000,3000] if sc.startswith('s') else [-1]):
             for method in methods:
                 yield sc,phase,method,seed
+
+def select_cases(members,scope):
+    """Every scope selects existing cases without changing IDs or arguments."""
+    plan=[c for member in members for c in cases(member)]
+    if scope=='all':
+        return plan
+    if scope=='B-focused':
+        return [c for c in plan if c[0] in FOCUSED_LOADS and c[2] in FOCUSED_METHODS]
+    if scope not in ('core','B'):
+        raise ValueError(scope)
+    return [c for c in plan if c[0].startswith('B')==(scope=='B')]
 
 def tag(c):
     sc,p,m,s=c
@@ -232,7 +249,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('member',choices=['1','2','3','4','5','collect'])
     p.add_argument('--out',type=Path,default=Path('out/vaaa-extension'))
-    p.add_argument('--scope',choices=['core','B','all'],default='core')
+    p.add_argument('--scope',choices=['core','B-focused','B','all'],default='core',
+                   help='B-focused selects the two practical variants and Four-Delay at N=4,8,12,16,20')
     p.add_argument('--jobs',type=int,default=2)
     a=p.add_mutually_exclusive_group()
     for key in ['run','check','pack','recover-b']:a.add_argument('--'+key,action='store_true')
@@ -245,9 +263,7 @@ def main():
     if collect and (args.run or args.check or args.pack):p.error('collect takes no actions')
     if args.jobs<1:p.error('jobs must be positive')
     members=range(1,6) if collect else [int(args.member)]
-    plan=[c for i in members for c in cases(i)]
-    if args.scope!='all':
-        plan=[c for c in plan if c[0].startswith('B')==(args.scope=='B')]
+    plan=select_cases(members,args.scope)
     print('Release',rev,'cases',len(plan),'folder',root)
     if args.recover_b:
         recover_b(root,plan,rev)

@@ -117,15 +117,15 @@ SEEDS="$(seq 1 30)" JOBS=8 bash scratch/wifi-sweet-spot/sh/exp1.sh   # summarize
 
 seed 2（論文使用的 seed）的時間序列，樣式和論文 Fig. 2 相同：
 
-![Fig. 2(a) 不聚合](../fig2a.png)
+![Fig. 2(a) 不聚合](reproduction/fig2a.png)
 
-![Fig. 2(b) 一直聚合](../fig2b.png)
+![Fig. 2(b) 一直聚合](reproduction/fig2b.png)
 
-![Fig. 2(c) 動態演算法（Method #1）](../fig2c.png)
+![Fig. 2(c) 動態演算法（Method #1）](reproduction/fig2c.png)
 
 (c) 的 AP A-MPDU 大小（論文沒有這張圖）：
 
-![(c) 的 A-MPDU 大小](../fig2c_ampdu.png)
+![(c) 的 A-MPDU 大小](reproduction/fig2c_ampdu.png)
 
 ### 3.3 Method #1 吞吐量偏低的原因
 

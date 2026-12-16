@@ -85,6 +85,20 @@ class Study(unittest.TestCase):
         self.assertEqual(len(tags),800)
         self.assertEqual(len({e.old.tag(c) for n in range(1,6) for c in e.old.cases(n)}),715)
 
+    def test_focused_b(self):
+        members=range(1,6)
+        expected={(f'B{load}',-1,algo,seed)
+                  for load in (4,8,12,16,20)
+                  for algo in ('vaaa-practical','vaaa-window-practical','four-delay')
+                  for seed in range(6,11)}
+        focused=e.select_cases(members,'B-focused')
+        self.assertEqual(len(focused),75)
+        self.assertEqual(set(focused),expected)
+        self.assertTrue(expected < set(e.select_cases(members,'B')))
+        for n in members:
+            self.assertEqual(e.select_cases([n],'B-focused'),[c for c in focused if c[-1]==n+5])
+        self.assertEqual(e.select_cases(members,'all'),[c for n in members for c in e.cases(n)])
+
     def test_handoff(self):
         rev=e.release()
         with tempfile.TemporaryDirectory() as td:
@@ -123,10 +137,15 @@ class Study(unittest.TestCase):
                     emit('done.json',dict(info=e.metadata(c,rev),files=e.manifest(d),metrics=values))
                 cli(str(n),'--pack')
                 cli(str(n),'--pack','--scope','B')
+                cli(str(n),'--pack','--scope','B-focused')
+                with zipfile.ZipFile(next(root.glob(f'extension-member{n}-*-B-focused.zip'))) as z:
+                    self.assertEqual(sum(f.endswith('/done.json') for f in z.namelist()),15)
                 with zipfile.ZipFile(next(root.glob(f'extension-member{n}-*-core.zip'))) as z:
                     self.assertEqual(sum(f.endswith('/done.json') for f in z.namelist()),105)
                 with zipfile.ZipFile(next(root.glob(f'extension-member{n}-*-B.zip'))) as z:
                     self.assertEqual(sum(f.endswith('/done.json') for f in z.namelist()),55)
+            cli('collect','--scope','B-focused')
+            with (root/'B-focused-runs.csv').open() as f:self.assertEqual(len(list(csv.DictReader(f))),75)
             cli('collect','--scope','core')
             with (root/'core-runs.csv').open() as f:self.assertEqual(len(list(csv.DictReader(f))),525)
             cli('collect','--scope','all')

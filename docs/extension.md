@@ -1,26 +1,67 @@
-# Five-member VAAA extension
+# VAAA experiments on patched ns-3.48
 
-[繁體中文操作指南](extension-zh.md) · [Study log](extension-results.md) · [Historical results](history.md)
+[繁體中文](extension-zh.md) · [Algorithms](vaaa-family.md) · [Results and versions](../results/README.md)
 
-Use **tools/extension.py** for this package. Keep the earlier 715-case study separate. The new assignment compares three candidates with original VAAA and Four-Delay on the same traffic, AP-only settings and patched ns-3.48 runtime.
+The completed AP-only study uses a 4 ms budget. Its [five-method core](../results/core-c10c8b657524/summary.csv) and the [refined comparison](../results/refined-20545bf132e6/summary.csv) cover A and the S scenarios. The next focused B experiment needs no core rerun.
 
-Both `vaaa-window` and `vaaa-window-practical` now require five prior observations before a gap longer than 2.5 estimated periods can reset the timing history. Forecasts still start after two observations. The refined simulation ID starts with `20545bf132e6`. Keep the archived `c10c8b657524` results separate.
+## Choose a scope
 
-## Who runs what
+| Scope | Traffic and methods | Cases per member | Five members |
+|---|---|---:|---:|
+| `B-focused` | B4, B8, B12, B16, B20 with Four-Delay, VAAA Practical and VAAA Window Practical | 15 | 75 |
+| `core` (default) | A plus 5 S scenarios × 4 profiles, all five methods | 105 | 525 |
+| `B` | B2 through B20 in steps of 2 plus B40, all five methods | 55 | 275 |
+| `all` | Core plus full B | 160 | 800 |
 
-| Member | RngRun | Core cases | B cases |
-|---|---:|---:|---:|
-| 1 | 6 | 105 | 55 |
-| 2 | 7 | 105 | 55 |
-| 3 | 8 | 105 | 55 |
-| 4 | 9 | 105 | 55 |
-| 5 | 10 | 105 | 55 |
+Members 1–5 use RngRun 6–10 respectively. Keep the member number fixed. The five methods are the four [VAAA variants](vaaa-family.md) and the previously presented Four-Delay baseline. The original [715-case study](vaaa-study.md) used RngRun 1–5 and different controls.
 
-Core includes A and S1, S2a, S2b, S3 and S4. The five S scenarios each get continuous voice plus three spurt profiles. Run B separately to keep the heavier sweep out of the first return. Each member uses the same ID for both batches. Each ID gets its own random run. The first batch has 525 cases, followed by 275 for B. No old output belongs in either.
+**B-focused is a subset of B.** It asks how the two local controllers compare with Four-Delay as load rises. Each 60 s case uses 16 APs, N voice uplinks and N TCP downloads. B4 means four of each. The focused set shares the earlier team's five loads. Older results use different settings. Do not pool them or count a focused run twice. There is no B40 stress point in the focused set.
 
-Use the same checkout across the team. A previous local kit used release 10aff9bd6874. This branch includes the newer original study runner from main, so its fingerprint differs. Keep output folders separate. Do not restart any older assignments.
+## Core design
 
-Core has 5 A cases and 100 S cases per member. B has 11 loads per method (2 through 20 by twos, plus 40). The original eight-method study used runs 1–5. Only original VAAA and Four-Delay are carried forward as controls. The new study compares those with VAAA Practical, VAAA Window and VAAA Window Practical. Run numbers 6–10 keep the new data separate.
+A has one periodic voice uplink and one TCP download over 180 s. S1 mixes home traffic. S2a and S2b isolate voice priority. S3 includes roaming and S4 adds a co-channel neighbor. S3 lasts 120 s and the other S cases last 45 s, with 5 s of warm-up. Each S scenario includes continuous speech and talk spurts with packet offsets of 0, ±1 or ±3 ms. Zero offset still includes silence.
+
+## Set up once
+
+Place the project in the scratch directory of a clean Linux or WSL ns-3.48 tree. Check that scratch/wifi-sweet-spot/CMakeLists.txt exists. Run commands from the ns-3 root. Use the same optimized shared-library configuration across members. Apply the runtime patch only on a clean tree. If it is already applied, skip the patch command. The runner checks the source hashes.
+
+```bash
+repo=scratch/wifi-sweet-spot
+cat VERSION
+git apply --check "$repo/runtime/ns-3.48.patch" && git apply "$repo/runtime/ns-3.48.patch"
+./ns3 configure --build-profile=optimized --disable-werror
+```
+
+## Preview and run
+
+From the ns-3 root, preview your cases first. The refined fingerprint starts with `20545bf132e6`. The selector only filters existing cases, so choosing a scope does not change their fingerprint.
+
+```bash
+member=1
+study=scratch/wifi-sweet-spot/tools/extension.py
+scope=B-focused
+python3 "$study" "$member" --scope "$scope"
+```
+
+To run an assigned block, use the same shell and scope for every command.
+
+```bash
+python3 "$study" "$member" --scope "$scope" --run --jobs 2
+python3 "$study" "$member" --scope "$scope" --check
+python3 "$study" "$member" --scope "$scope" --pack
+```
+
+Return the printed ZIP and retain the case folders. The runner checks completed records and skips matching cases. For an interrupted case, inspect its run.log and preserve the incomplete folder outside the batch before retrying. The packer refuses an existing ZIP.
+
+## Coordinator
+
+Extract the five ZIPs for one release and scope into `out/vaaa-extension`, preserving the release directory. For the focused experiment use the following command from the ns-3 root.
+
+```bash
+python3 scratch/wifi-sweet-spot/tools/extension.py collect --scope B-focused
+```
+
+Collection checks controller audits, manifests and voice creation schedules. It writes `B-focused-runs.csv` and `B-focused-flows.csv` in the release directory. For a different scope use its exact name throughout. Use `all` only if all 800 cases are complete. Compare within scenario, profile and RngRun before averaging. The summary field `git_commit` in S runs contains the simulation fingerprint.
 
 ## Resume B after a zero forecast count
 
@@ -34,51 +75,4 @@ study=scratch/wifi-sweet-spot/tools/extension.py
 python3 "$study" "$member" --scope B --recover-b
 ```
 
-Recovery starts no simulations. It checks existing B Window Practical cases and only adds a missing `done.json` after validating the zero cap count, AP records, cohort counts and a verified original VAAA peer with matching initial STA positions and voice traffic. If checks fail, investigate first and preserve the incomplete folder outside the batch. Continue with the B commands below. Completed cases are rechecked and skipped.
-
-## Set up once
-
-Place the project in the scratch directory of a clean Linux or WSL ns-3.48 tree. Check that scratch/wifi-sweet-spot/CMakeLists.txt exists. Run commands from the ns-3 root. Use the same optimized shared-library configuration across members. Apply the runtime patch only on a clean tree. If it is already applied, skip the patch command. The runner checks the source hashes.
-
-```bash
-repo=scratch/wifi-sweet-spot
-cat VERSION
-git apply --check "$repo/runtime/ns-3.48.patch" && git apply "$repo/runtime/ns-3.48.patch"
-./ns3 configure --build-profile=optimized --disable-werror
-```
-
-## Run and return
-
-Set the member number once. Preview prints the commands and release fingerprint without running simulations. Verify that the fingerprint starts with **20545bf132e6** for the refined code. This is a source digest, independent of any enclosing Git repository.
-
-```bash
-member=1
-study=scratch/wifi-sweet-spot/tools/extension.py
-python3 "$study" "$member" --scope core
-python3 "$study" "$member" --scope core --run --jobs 2
-python3 "$study" "$member" --scope core --check
-python3 "$study" "$member" --scope core --pack
-```
-
-Return the printed core ZIP. Retain the case folders. Then run the second batch.
-
-```bash
-python3 "$study" "$member" --scope B --run --jobs 2
-python3 "$study" "$member" --scope B --check
-python3 "$study" "$member" --scope B --pack
-```
-
-A repeated run validates and skips matching complete cases. If an interrupted folder lacks done.json, preserve it outside the batch directory before retrying. Check run.log for the failed command. Preserve prior ZIPs before repacking. The packer refuses an existing filename. Do not edit results or fabricate completion records.
-
-## Coordinator
-
-Extract the five original extension core ZIPs directly into out/vaaa-extension. Each ZIP includes its release directory. Preserve the same structure when adding B. Use the separate commands as returns arrive.
-
-```bash
-study=scratch/wifi-sweet-spot/tools/extension.py
-python3 "$study" collect --scope core
-python3 "$study" collect --scope B
-python3 "$study" collect --scope all
-```
-
-Collection rechecks the case manifest, output hashes, controller audits and voice schedule before emitting per-run and per-flow CSVs under `out/vaaa-extension/<release-prefix>`. It rejects missing or changed cases. Compare methods within each scenario, profile and RngRun before averaging. A case with offset 0 still includes silence. Keep it separate from continuous voice. The S summary's git_commit field contains the source fingerprint. Old tools/vaaa_study.py and old sh launchers are retained for provenance only.
+Recovery starts no simulations. It checks existing B Window Practical cases and only adds a missing `done.json` after validating the zero cap count, AP records, cohort counts and a verified original VAAA peer with matching initial STA positions and voice traffic. If checks fail, investigate first and preserve the incomplete folder outside the batch. Continue on that legacy checkout with `--scope B`. Completed cases are rechecked and skipped.

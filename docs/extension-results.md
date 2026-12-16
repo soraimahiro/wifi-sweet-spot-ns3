@@ -1,4 +1,8 @@
-# What the earlier batch tested
+# VAAA experiment log
+
+[Current results](../results/README.md) · [Four variants](vaaa-family.md) · [Experiment guide](extension.md)
+
+## What the earlier batch tested
 
 The original study compared VAAA and Four-Delay with six other configurations (no aggregation, maximum aggregation, M1, original M1 and two M2 growth factors). Controls used the original station and handoff settings. Each run number covered the same matrix. The extension has its own [AP-only protocol](extension.md).
 

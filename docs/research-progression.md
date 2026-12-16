@@ -1,6 +1,6 @@
 # From paper reproduction to Four-Delay and VAAA
 
-[Original batch results and the next VAAA experiments](extension-results.md) · [New AP-only study](extension.md)
+[Full-duration comparisons](../results/README.md) · [Study log](extension-results.md) · [AP-only study](extension.md)
 
 [中文簡報講稿](#zh) · [Experiment records](history.md) · [VAAA implementation](vaaa.md)
 
@@ -55,13 +55,15 @@ Both pilots used RngRun 12. Misses include late and missing voice packets with d
 
 In A, VAAA reduced deadline misses by **49.50 percentage points** while TCP throughput increased by **0.591 Mbps**. In B, VAAA missed two more packets out of 2,000. A single flow accounted for 354 of its 376 misses. This motivates looking at per-flow results and the conditions under which airtime control helps.
 
-[Matched pilot records](vaaa.md#development-checks) · [Five-member validation plan](vaaa-study.md)
+[Matched pilot records](vaaa.md#development-checks) · [Original 715-case plan](vaaa-study.md)
 
-## Closing the presentation
+## 4. The four VAAA variants
 
-“Our first step established the cost of long aggregates. Four-Delay showed how far we could get by adding a trend check to the existing controller. VAAA lets us act before a predicted arrival, while there is still time to shorten a competing transmission. The single-AP pilot showed a substantial improvement. The multi-AP result tells us where we still need evidence.”
+Four-Delay was our previously presented contribution. The current research asks how to limit airtime before a predicted arrival. The ideal VAAA controller has source creation events and pending attempts. Window represents timing uncertainty for jittered speech. Both have Practical versions because an AP cannot observe remote creation and pending state with certainty.
 
-For the final benchmark, present paired differences by load and scenario, uncertainty intervals, throughput and loss. Keep the 715 planned cases distinct from completed pilot runs. Use “statistically significant” only when a stated analysis supports that claim for the specific comparison. Retain original data, scripts and earlier findings separately when adding new results.
+In S2a at ±3 ms, Window Practical reduced mean misses to 2.64% compared with 13.78% for Practical. TCP throughput fell from 52.11 to 48.87 Mbps. Show the S2b downlink failures alongside this example. The five-observation guard fixed a separate problem with false silence detection in A. It left S2a outcomes unchanged.
+
+[Four controllers](vaaa-family.md) · [Versioned full-duration results](../results/README.md) · [Current experimental plan](extension.md)
 
 <a id="zh"></a>
 
@@ -72,3 +74,5 @@ For the final benchmark, present paired differences by load and scenario, uncert
 第二階段，我們提出 Four-Delay，利用最近四筆延遲判斷是否應暫停增加聚合量。在 S1 的五次實驗中，語音超時比例從 37.353% 降到 36.553%，改善了 0.80 個百分點。這讓我們開始思考，能不能在下一個語音封包抵達前，就先控制正在組建的傳輸會佔用多久的通道？
 
 第三階段，我們提出 VAAA。它預測語音封包何時需要無線通道，並在每次組建 A-MPDU 時決定還能加入多少資料。在單一 AP 的短測中，語音未達標率從 58.25% 降到 8.75%，同時維持約 31 Mbps 的 TCP 吞吐量。但在 16 個 AP、N = 4 的短測中，兩種方法的未達標率都接近 19%。因此，我們觀察到特定情境下的大幅改善，仍要透過多次配對實驗確認效果是否穩定。
+
+這次研究的重點是四種 VAAA。原始 VAAA 使用模擬器能取得的封包產生時間與待處理狀態。Window 用到達時間窗處理抖動。實際 AP 無法確知遠端狀態，因此兩種方法各有一個 Practical 版本，使用本地觀測。在 S2a 的 ±3 ms 設定，Window Practical 的未達標率為 2.64%，Practical 為 13.78%，但前者的 TCP 吞吐量也較低。對照 S2b 可以看到語音優先權的重要性。[完整結果](../results/README.md)
