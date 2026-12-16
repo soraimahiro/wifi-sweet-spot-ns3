@@ -17,7 +17,7 @@ struct ArrivalWindow {
             if(now>=center-radius && now<=center+radius) ++hits;
         }
         // Keep cadence through a pause, re-anchor phase on the first actual packet.
-        if(n && period>0 && now-t[n-1]>period*5/2) {
+        if(n>=5 && period>0 && now-t[n-1]>period*5/2) {
             n=0;
             ++restarts;
         }

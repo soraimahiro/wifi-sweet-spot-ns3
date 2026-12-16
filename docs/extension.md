@@ -4,6 +4,8 @@
 
 Use **tools/extension.py** for this package. Keep the earlier 715-case study separate. The new assignment compares three candidates with original VAAA and Four-Delay on the same traffic, AP-only settings and patched ns-3.48 runtime.
 
+Both `vaaa-window` and `vaaa-window-practical` now require five prior observations before a gap longer than 2.5 estimated periods can reset the timing history. Forecasts still start after two observations. The refined simulation ID starts with `20545bf132e6`. Keep the archived `c10c8b657524` results separate.
+
 ## Who runs what
 
 | Member | RngRun | Core cases | B cases |
@@ -22,7 +24,7 @@ Core has 5 A cases and 100 S cases per member. B has 11 loads per method (2 thro
 
 ## Resume B after a zero forecast count
 
-Keep all five **c10c8b657524** core ZIPs and the existing output tree. No core rerun, repack or runtime change is needed. After the old process exits, update `tools/extension.py` from PR #11. The release ID now covers simulation sources, build and runtime inputs, and the effective command and assignment for every case. Only the exact original simulation digest maps to the full legacy release ID. Changes confined to validation do not invalidate the experiment.
+Keep all five **c10c8b657524** core ZIPs and the existing output tree. No core rerun, repack or runtime change is needed. For legacy collection or B recovery, use a separate checkout of commit `ebae4d4` (merged PR #11) for the entire procedure. The release ID now covers simulation sources, build and runtime inputs, and the effective command and assignment for every case. Only the exact original simulation digest maps to the full legacy release ID. Changes confined to validation do not invalidate the experiment.
 
 Use recovery only for simulations known to have finished before the old `forecast=0` check failed. Missing completion records do not preserve the process exit status. Run from the same ns-3 root with the original member number and any original `--out` argument.
 
@@ -47,7 +49,7 @@ git apply --check "$repo/runtime/ns-3.48.patch" && git apply "$repo/runtime/ns-3
 
 ## Run and return
 
-Set the member number once. Preview prints the commands and release fingerprint without running simulations. Verify that the fingerprint starts with **c10c8b657524**. This is a source digest, independent of any enclosing Git repository.
+Set the member number once. Preview prints the commands and release fingerprint without running simulations. Verify that the fingerprint starts with **20545bf132e6** for the refined code. This is a source digest, independent of any enclosing Git repository.
 
 ```bash
 member=1
@@ -79,4 +81,4 @@ python3 "$study" collect --scope B
 python3 "$study" collect --scope all
 ```
 
-Collection rechecks the case manifest, output hashes, controller audits and voice schedule before emitting per-run and per-flow CSVs under out/vaaa-extension/c10c8b657524. It rejects missing or changed cases. Compare methods within each scenario, profile and RngRun before averaging. A case with offset 0 still includes silence. Keep it separate from continuous voice. The S summary's git_commit field contains the source fingerprint. Old tools/vaaa_study.py and old sh launchers are retained for provenance only.
+Collection rechecks the case manifest, output hashes, controller audits and voice schedule before emitting per-run and per-flow CSVs under `out/vaaa-extension/<release-prefix>`. It rejects missing or changed cases. Compare methods within each scenario, profile and RngRun before averaging. A case with offset 0 still includes silence. Keep it separate from continuous voice. The S summary's git_commit field contains the source fingerprint. Old tools/vaaa_study.py and old sh launchers are retained for provenance only.

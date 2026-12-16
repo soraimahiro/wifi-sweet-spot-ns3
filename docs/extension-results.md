@@ -70,3 +70,9 @@ Two matched ns-3.48 checks at RngRun 6 used original VAAA and Window Practical w
 | B4 | 32,570 | 11,992 | 0 |
 
 The old check rejected both cases. A radio scoring voice predictions may have no bulk builds during the relevant windows. Zero finite caps alone cannot establish whether an aggregation would have been shortened. Window Practical still requires observations, builds and scored predictions. Each radio's cap count must lie between zero and its build count. Both cases passed recovery against their matched peers. Repeating recovery added no records. No simulator, traffic or controller changes were needed. See [recovery instructions](extension.md#resume-b-after-a-zero-forecast-count).
+
+## Five-observation silence guard
+
+Release `20545bf132e6` replaces the reset rule in both Window methods under their existing names. A short gap between adjacent AP receptions can underestimate the period and cause repeated false resets. Silence detection now waits until the four-sample smoothing stage has ended. The predictor can miss a real pause during those first four observations.
+
+The full-duration comparison used 105 refined Window Practical runs paired with the previous core at RngRun 6–10. The A mean 4 ms miss rate, including missing packets, fell from 74.29% to 23.30% versus the earlier Window Practical. All 20 S2a outcomes were unchanged. Only the practical variant received a full-duration rerun. The archived core remains identified by `c10c8b657524`.

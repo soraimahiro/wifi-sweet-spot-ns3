@@ -5,14 +5,16 @@ from unittest.mock import patch
 import extension as e
 
 class Study(unittest.TestCase):
-    def test_legacy_release(self):
-        self.assertEqual(e.simulation_id(),e.LEGACY_INPUTS)
-        self.assertEqual(e.release(),'c10c8b657524200e15b20cf60214bc6c54e9a96839cccfa3e8551454db1ac634')
+    def test_window_release(self):
+        refined='20545bf132e67f670c30e0c997dcfbdb1dc679a49a7007eb09d6b759876e021d'
+        self.assertEqual(e.release(),refined)
+        with patch.object(e,'simulation_id',return_value=e.LEGACY_INPUTS):
+            self.assertEqual(e.release(),e.LEGACY_RELEASE)
         original=e.argv
         with patch.object(e,'argv',lambda c,r: original(c,r)+['--warmup=6']):
-            self.assertNotEqual(e.release(),e.LEGACY_RELEASE)
+            self.assertNotEqual(e.release(),refined)
         with patch.object(e,'measure',side_effect=AssertionError):
-            self.assertEqual(e.release(),e.LEGACY_RELEASE)
+            self.assertEqual(e.release(),refined)
 
     def test_sparse_window(self):
         rev=e.LEGACY_RELEASE

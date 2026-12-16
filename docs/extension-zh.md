@@ -12,9 +12,11 @@
 
 每組比較 Four-Delay、原始 VAAA、VAAA Practical、VAAA Window 和 VAAA Window Practical。五種方法都只控制 AP。S1、S2a、S2b、S3、S4 都包含連續語音及三種有停頓的語音。發送時間偏移分別為 0、±1、±3 ms。0 ms 仍有說話與靜音交替。
 
+`vaaa-window` 與 `vaaa-window-practical` 都在第二筆觀測後開始預測。累積五筆觀測後，若下一筆間隔超過估計週期的 2.5 倍，才會清除時間紀錄。新版指紋為 `20545bf132e6`，請與舊版結果分開保存。
+
 ## 已交 core，B 因 forecast 為 0 中斷
 
-**保留五份 c10c8b657524 core ZIP 和既有輸出，不必重跑或重新打包 core。** 先等舊程序結束。從 PR #11 更新 `tools/extension.py`，其餘模擬程式及參數均未改動。若原先已在 `codex/vaaa-window-jitter` 分支，可在 ns-3 根目錄執行 `git -C scratch/wifi-sweet-spot pull --ff-only origin codex/vaaa-window-jitter`。
+**保留五份 c10c8b657524 core ZIP 和既有輸出，不必重跑或重新打包 core。** 如需彙整舊資料或恢復舊版 B 實驗，請另外取出 PR #11 合併時的版本 `ebae4d4`，全程使用該版本。
 
 只有在已確認模擬完成、舊版因 `forecast=0` 驗證失敗時才用 `--recover-b`。沿用原本的輸出路徑和組員編號。若之前指定過 `--out`，每一步都加上相同的選項。
 
@@ -39,7 +41,7 @@ git apply --check "$repo/runtime/ns-3.48.patch" && git apply "$repo/runtime/ns-3
 
 ## 執行與交件
 
-將 member 設為自己的組員編號。預覽時核對版本指紋開頭為 c10c8b657524。每個階段都使用相同的組員編號。
+將 member 設為自己的組員編號。預覽時核對新版指紋開頭為 20545bf132e6。每個階段都使用相同的組員編號。
 
 ```bash
 member=1

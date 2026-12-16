@@ -3,6 +3,14 @@
 using sweetspot::ArrivalWindow;
 int main(){
     for(int64_t gap:{11000,17000,31000}){
+        // Let the estimator leave its four-sample warm-up before testing for a pause.
+        ArrivalWindow compressed;
+        compressed.Add(0,3000);
+        compressed.Add(500,3000);
+        for(int i=1;i<=20;i++) compressed.Add(i*gap,3000);
+        assert(compressed.restarts==0 && compressed.period==gap);
+        compressed.Add(26*gap,3000);
+        assert(compressed.restarts==1 && compressed.center==27*gap);
         ArrivalWindow w;
         w.Add(0,3000);
         assert(w.Cap(1,0,3000)==w.open);
