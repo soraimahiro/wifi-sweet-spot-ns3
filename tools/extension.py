@@ -18,14 +18,28 @@ def tag(c):
     sc,p,m,s=c
     return f'{sc}-{"continuous" if p<0 else "spurt"+str(p)}-{m}-run{s}'
 
-def release():
-    h=hashlib.sha256()
-    files=[repo/'CMakeLists.txt',repo/'sh/exp1.sh',repo/'sh/exp2.sh',Path(__file__).resolve(),repo/'tools/vaaa_study.py']
+# Before this fix the ID included the text of both Python runners. Map only
+# the exact simulation inputs and launch plan from c0dab8a to that original ID.
+LEGACY_RELEASE = 'c10c8b657524200e15b20cf60214bc6c54e9a96839cccfa3e8551454db1ac634'
+LEGACY_INPUTS = '631ecd17f960009f8d91cebfc16732f928b8a1d7a6cabf20dab71ff964091872'
+
+def simulation_id():
+    h=hashlib.sha256(b"vaaa-extension-simulation-v1\0")
+    files=[repo/'CMakeLists.txt',repo/'sh/exp1.sh',repo/'sh/exp2.sh']
     for folder in ['cc','lib','runtime']:
         files+=sorted(p for p in (repo/folder).iterdir() if p.suffix in ['.cc','.h','.json','.patch'])
     for f in files:
         h.update(f.relative_to(repo).as_posix().encode()+b'\0'+f.read_bytes().replace(b'\r\n',b'\n')+b'\0')
+    # Include RngRun, case assignment and every effective CLI option. Use a
+    # placeholder for the metadata label, which is itself derived from this ID.
+    for member in range(1,6):
+        for c in cases(member):
+            h.update(json.dumps([member,c,tag(c),argv(c,'<release>')],separators=(',',':')).encode()+b'\0')
     return h.hexdigest()
+
+def release():
+    key=simulation_id()
+    return LEGACY_RELEASE if key==LEGACY_INPUTS else key
 
 def argv(c,rev):
     sc,phase,m,seed=c
@@ -111,7 +125,13 @@ def measure(d,c,rev,short=False):
         with (d/(prefix+'_local.csv')).open() as f: logs=list(csv.DictReader(f))
         window=m=='vaaa-window-practical'
         require(logs and all(int(z['window'])==window for z in logs),d)
-        for col in ['up','forecast','builds']+(['down'] if real else [])+(['forecasts'] if window else []):
+        # forecast counts builds offered a finite cap. forecasts counts windows
+        # scored on the next observation. Voice and bulk may use different APs.
+        for z in logs:
+            require(0<=int(z['forecast'])<=int(z['builds']),(d,'forecast'))
+            if window:
+                require(int(z['forecasts'])>=0,(d,'forecasts'))
+        for col in ['up','builds']+(['down'] if real else [])+(['forecasts' if window else 'forecast']):
             require(sum(int(z[col]) for z in logs)>0,(d,col))
         require(not (d/(prefix+'_vaaa.json')).exists(),'Unexpected oracle')
     # Native attempts use global ordinals. Match per-flow source times independently.
@@ -132,6 +152,53 @@ def verify(d,c,rev):
     data=measure(d,c,rev)
     require(data==done['metrics'],d)
     return data
+
+def initial_positions(d,count):
+    # The paper driver does not write RngRun in its summary. Check the first
+    # position of every STA against a verified method from the same block.
+    with (d/'run_paper_positions.txt').open() as f:
+        next(f, None)
+        rows=[next(f,'').split()[:5] for _ in range(2*count)]
+    require(all(len(row)==5 for row in rows) and len({row[1] for row in rows})==2*count,
+            (d,'incomplete positions'))
+    return rows
+
+def recover_b(root,plan,rev):
+    """Opt-in repair of old validation failures only. Never launch ns-3."""
+    require(rev==LEGACY_RELEASE,'Recovery requires the original c10c8b657524 simulation')
+    recovered=0
+    for c in plan:
+        sc,phase,method,seed=c
+        d=root/tag(c)
+        if not sc.startswith('B') or method!='vaaa-window-practical' or not d.is_dir():
+            continue
+        if (d/'done.json').exists():
+            verify(d,c,rev)
+            continue
+        require((d/'run.log').is_file(),(d,'missing log'))
+        data=measure(d,c,rev)
+        with (d/'run_paper_local.csv').open() as f:
+            logs=list(csv.DictReader(f))
+        require(len(logs)==16 and {int(z['ap']) for z in logs}==set(range(16))
+                and sum(int(z['forecast']) for z in logs)==0,(d,'not a zero-cap-count failure'))
+        peer=(sc,phase,'vaaa',seed)
+        ref=root/tag(peer)
+        other=verify(ref,peer,rev)
+        count=int(sc[1:])
+        require(initial_positions(d,count)==initial_positions(ref,count),(d,'STA positions mismatch'))
+        require(data['tx_hash']==other['tx_hash'] and data['attempts']==other['attempts'],
+                (d,'voice cohort mismatch'))
+        stats=read(d/'run_paper_native_cohort_stats.json')['whole_run_and_complete_cohort']
+        require(stats['complete_cohort_creations']==data['attempts'] and
+                stats['complete_cohort_late_received']==data['late'] and
+                stats['complete_cohort_not_received']==data['missing'],(d,'native counts mismatch'))
+        record=dict(info=metadata(c,rev),files=manifest(d),metrics=data,
+                    recovery=dict(reason='forecast=0',verified_against=ref.name))
+        with (d/'done.json').open('x') as f:
+            json.dump(record,f,indent=2)
+        recovered+=1
+        print('Recovered',d.name)
+    print('Recovered',recovered,'cases without simulation')
 
 def run(d,c,rev):
     if (d/'done.json').exists():
@@ -168,11 +235,13 @@ def main():
     p.add_argument('--scope',choices=['core','B','all'],default='core')
     p.add_argument('--jobs',type=int,default=2)
     a=p.add_mutually_exclusive_group()
-    for key in ['run','check','pack']:a.add_argument('--'+key,action='store_true')
+    for key in ['run','check','pack','recover-b']:a.add_argument('--'+key,action='store_true')
     args=p.parse_args()
     rev=release()
     root=args.out.resolve()/rev[:12]
     collect=args.member=='collect'
+    if args.recover_b and (collect or args.scope!='B'):
+        p.error('--recover-b requires a member number and --scope B')
     if collect and (args.run or args.check or args.pack):p.error('collect takes no actions')
     if args.jobs<1:p.error('jobs must be positive')
     members=range(1,6) if collect else [int(args.member)]
@@ -180,6 +249,9 @@ def main():
     if args.scope!='all':
         plan=[c for c in plan if c[0].startswith('B')==(args.scope=='B')]
     print('Release',rev,'cases',len(plan),'folder',root)
+    if args.recover_b:
+        recover_b(root,plan,rev)
+        return
     if args.run:
         old.runtime()
         for target in (old.PAPER,old.REAL):

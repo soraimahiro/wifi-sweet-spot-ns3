@@ -12,6 +12,20 @@
 
 每組比較 Four-Delay、原始 VAAA、VAAA Practical、VAAA Window 和 VAAA Window Practical。五種方法都只控制 AP。S1、S2a、S2b、S3、S4 都包含連續語音及三種有停頓的語音。發送時間偏移分別為 0、±1、±3 ms。0 ms 仍有說話與靜音交替。
 
+## 已交 core，B 因 forecast 為 0 中斷
+
+**保留五份 c10c8b657524 core ZIP 和既有輸出，不必重跑或重新打包 core。** 先等舊程序結束。從 PR #11 更新 `tools/extension.py`，其餘模擬程式及參數均未改動。若原先已在 `codex/vaaa-window-jitter` 分支，可在 ns-3 根目錄執行 `git -C scratch/wifi-sweet-spot pull --ff-only origin codex/vaaa-window-jitter`。
+
+只有在已確認模擬完成、舊版因 `forecast=0` 驗證失敗時才用 `--recover-b`。沿用原本的輸出路徑和組員編號。若之前指定過 `--out`，每一步都加上相同的選項。
+
+```bash
+member=1  # 改成自己的編號 1–5
+study=scratch/wifi-sweet-spot/tools/extension.py
+python3 "$study" "$member" --scope B --recover-b
+```
+
+這一步不會啟動模擬。程式會檢查 B 的 Window Practical 輸出，核對同一負載和 RngRun 的原始 VAAA 對照組、初始位置、語音發送時間與統計，通過才補寫缺少的 `done.json`。若核對失敗，先查明原因並將未完成的個案目錄移到批次外備份。不要手動補檔。接著只執行下方的 B 指令，已驗證完成的案例會自動略過。
+
 ## 環境
 
 在 Linux 或 WSL 的乾淨 ns-3.48 目錄中，將本分支放入 scratch，使專案位於 scratch/wifi-sweet-spot。以下指令都在 ns-3 根目錄執行。已經套用相同修補程式時略過 git apply。

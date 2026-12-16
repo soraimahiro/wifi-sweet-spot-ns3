@@ -20,6 +20,20 @@ Use the same checkout across the team. A previous local kit used release 10aff9b
 
 Core has 5 A cases and 100 S cases per member. B has 11 loads per method (2 through 20 by twos, plus 40). The original eight-method study used runs 1–5. Only original VAAA and Four-Delay are carried forward as controls. The new study compares those with VAAA Practical, VAAA Window and VAAA Window Practical. Run numbers 6–10 keep the new data separate.
 
+## Resume B after a zero forecast count
+
+Keep all five **c10c8b657524** core ZIPs and the existing output tree. No core rerun, repack or runtime change is needed. After the old process exits, update `tools/extension.py` from PR #11. The release ID now covers simulation sources, build and runtime inputs, and the effective command and assignment for every case. Only the exact original simulation digest maps to the full legacy release ID. Changes confined to validation do not invalidate the experiment.
+
+Use recovery only for simulations known to have finished before the old `forecast=0` check failed. Missing completion records do not preserve the process exit status. Run from the same ns-3 root with the original member number and any original `--out` argument.
+
+```bash
+member=1
+study=scratch/wifi-sweet-spot/tools/extension.py
+python3 "$study" "$member" --scope B --recover-b
+```
+
+Recovery starts no simulations. It checks existing B Window Practical cases and only adds a missing `done.json` after validating the zero cap count, AP records, cohort counts and a verified original VAAA peer with matching initial STA positions and voice traffic. If checks fail, investigate first and preserve the incomplete folder outside the batch. Continue with the B commands below. Completed cases are rechecked and skipped.
+
 ## Set up once
 
 Place the project in the scratch directory of a clean Linux or WSL ns-3.48 tree. Check that scratch/wifi-sweet-spot/CMakeLists.txt exists. Run commands from the ns-3 root. Use the same optimized shared-library configuration across members. Apply the runtime patch only on a clean tree. If it is already applied, skip the patch command. The runner checks the source hashes.

@@ -56,4 +56,17 @@ The spurt source sends 160-byte UDP packets, 13–80 nominal frames per spurt an
 * VAAA Practical uses the v2 local estimate on up to nine observations. VAAA Window Practical runs the window on AP-local observations, with a quarter-budget lead for received uplink traffic and a half-budget downlink guard. Neither practical method reads application headers, packet identities or future schedules for decisions.
 * In the combined S2a ±3 ms check, run 31 had 1,010 scored attempts per method. Miss rates were 35.94% for Four-Delay, 26.73% for original VAAA, 14.16% for VAAA Practical, 3.56% for VAAA Window and 3.76% for VAAA Window Practical. The latter missed all 484 unmarked S2b downlink deadlines in the corresponding short test.
 
-The new assignment uses fresh runs 6–10. Its 525 core and 275 B cases are planned. Only the packaging tests have exercised the full matrix with synthetic records. No new formal result is claimed.
+## 2026-12-16 · Extension handoff and B validation
+
+The team reported five core archives for release `c10c8b657524`, RngRun 6–10, and a successful `collect --scope core` covering 525 cases. The 275-case B sweep remains incomplete. Keep all five methods in the raw data. For a shorter presentation, compare Window Practical with Four-Delay in the main plots and label Window as an ideal-information reference if shown. Keep earlier variants and per-flow exceptions available in the appendix.
+
+For compatibility testing, we unpacked synthetic member ZIPs produced by `c0dab8a` and ran the updated collector. All 525 core and 800 combined cases passed. The core and combined runs and flows CSVs matched the old collector byte for byte. These fixtures are separate from the team's five actual core archives, which were not independently rechecked here.
+
+Two matched ns-3.48 checks at RngRun 6 used original VAAA and Window Practical with unchanged settings. These four diagnostic runs are separate from member returns.
+
+| Load | Window Practical builds | Scored predictions (forecasts) | Builds offered a finite forecast cap (forecast) |
+|---|---:|---:|---:|
+| B2 | 21,925 | 5,446 | 0 |
+| B4 | 32,570 | 11,992 | 0 |
+
+The old check rejected both cases. A radio scoring voice predictions may have no bulk builds during the relevant windows. Zero finite caps alone cannot establish whether an aggregation would have been shortened. Window Practical still requires observations, builds and scored predictions. Each radio's cap count must lie between zero and its build count. Both cases passed recovery against their matched peers. Repeating recovery added no records. No simulator, traffic or controller changes were needed. See [recovery instructions](extension.md#resume-b-after-a-zero-forecast-count).

@@ -5,6 +5,66 @@ from unittest.mock import patch
 import extension as e
 
 class Study(unittest.TestCase):
+    def test_legacy_release(self):
+        self.assertEqual(e.simulation_id(),e.LEGACY_INPUTS)
+        self.assertEqual(e.release(),'c10c8b657524200e15b20cf60214bc6c54e9a96839cccfa3e8551454db1ac634')
+        original=e.argv
+        with patch.object(e,'argv',lambda c,r: original(c,r)+['--warmup=6']):
+            self.assertNotEqual(e.release(),e.LEGACY_RELEASE)
+        with patch.object(e,'measure',side_effect=AssertionError):
+            self.assertEqual(e.release(),e.LEGACY_RELEASE)
+
+    def test_sparse_window(self):
+        rev=e.LEGACY_RELEASE
+        for sc in ['B2','B4']:
+            with self.subTest(sc=sc),tempfile.TemporaryDirectory() as td:
+                root=Path(td)
+                c=(sc,-1,'vaaa-window-practical',6)
+                peer=(sc,-1,'vaaa',6)
+                k=int(sc[1:])
+                d=root/e.tag(c)
+                ref=root/e.tag(peer)
+                for folder in [d,ref]:
+                    folder.mkdir()
+                    for name in ['run.log','run_paper_KPIs.txt','run_paper_native_tcp_endpoints.csv']:
+                        (folder/name).write_text('fixture')
+                    (folder/'run_average.txt').write_text('Total TCP download throughput [bps] 1234567\n')
+                    counts=dict(complete_cohort_creations=k,complete_cohort_late_received=0,complete_cohort_not_received=0)
+                    (folder/'run_paper_native_cohort_stats.json').write_text(json.dumps(
+                        dict(valid=True,stop_ns=61*10**9,whole_run_and_complete_cohort=counts)))
+                    (folder/'run_paper_native_cohort_tx.csv').write_text(
+                        'flow_id,attempt_id,physical_tx_ns,in_complete_deadline_cohort,first_rx_ns\n'+
+                        ''.join(f'{i},{i},1000000000,1,1002000000\n' for i in range(k)))
+                    (folder/'run_paper_positions.txt').write_text('header\n'+''.join(
+                        f'1.25 {i} 10000 10 20\n' for i in range(2*k)))
+                (ref/'run_paper_vaaa.json').write_text(json.dumps(
+                    dict(controller='vaaa',builds=1,limited_builds=0,voice_creations=k,failures=0)))
+                (ref/'done.json').write_text(json.dumps(dict(info=e.metadata(peer,rev),
+                    files=e.manifest(ref),metrics=e.measure(ref,peer,rev))))
+                def local(forecast=0,forecasts=5446,builds=21925,window=1,up=5450):
+                    (d/'run_paper_local.csv').write_text('ap,window,up,builds,forecast,forecasts\n'+
+                        f'0,{window},{up},0,0,{forecasts}\n1,{window},0,{builds},{forecast},0\n'+
+                        ''.join(f'{i},{window},0,0,0,0\n' for i in range(2,16)))
+                for bad in [dict(forecasts=0),dict(builds=0),dict(up=0),dict(window=0),
+                            dict(forecast=-1),dict(forecast=21926)]:
+                    local(**bad)
+                    with self.assertRaises(ValueError): e.measure(d,c,rev)
+                local()
+                positions=d/'run_paper_positions.txt'
+                good=positions.read_text()
+                positions.write_text(good.replace('10 20','40 20'))
+                with self.assertRaises(ValueError): e.recover_b(root,[c],rev)
+                self.assertFalse((d/'done.json').exists())
+                positions.write_text(good)
+                with patch.object(e.subprocess,'run',side_effect=AssertionError):
+                    e.recover_b(root,[c],rev)
+                    original=(d/'done.json').read_bytes()
+                    e.recover_b(root,[c],rev)
+                    e.run(d,c,rev)
+                    self.assertEqual(original,(d/'done.json').read_bytes())
+                    local(forecasts=5445)
+                    with self.assertRaises(ValueError): e.recover_b(root,[c],rev)
+
     def test_plan(self):
         tags=set()
         for n in range(1,6):
@@ -65,6 +125,8 @@ class Study(unittest.TestCase):
                     self.assertEqual(sum(f.endswith('/done.json') for f in z.namelist()),105)
                 with zipfile.ZipFile(next(root.glob(f'extension-member{n}-*-B.zip'))) as z:
                     self.assertEqual(sum(f.endswith('/done.json') for f in z.namelist()),55)
+            cli('collect','--scope','core')
+            with (root/'core-runs.csv').open() as f:self.assertEqual(len(list(csv.DictReader(f))),525)
             cli('collect','--scope','all')
             with (root/'all-runs.csv').open() as f:self.assertEqual(len(list(csv.DictReader(f))),800)
             e.run(d,c,rev)
