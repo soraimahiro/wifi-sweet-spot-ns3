@@ -1,4 +1,5 @@
 #pragma once
+#include "arrival-window.h"
 #include "association-tracker.h"
 #include "vaaa-radio.h"
 #include "ns3/application.h"
@@ -18,6 +19,7 @@ class Vaaa {
     using Codec = std::function<RadioDecode(ns3::Ptr<const ns3::WifiMpdu>, bool)>;
     Vaaa(AssociationTracker&, double, int64_t, const std::string&, bool, Codec = {});
     ~Vaaa();
+    void EnableWindow() { windowEnabled=true; }
     void Attach(ns3::Ptr<ns3::Application>, ns3::Ptr<ns3::Application>, uint32_t, uint32_t, uint64_t);
     void AttachExternal(uint32_t, uint32_t, uint64_t);
     void RecordExternalTx(uint64_t, uint64_t, int64_t, uint32_t);
@@ -27,7 +29,9 @@ class Vaaa {
     void Finish();
 
   private:
+    bool windowEnabled=false;
     struct Flow {
+        ArrivalWindow window;
         uint32_t source, destination;
         uint32_t sta = 0;
         bool uplink = false;

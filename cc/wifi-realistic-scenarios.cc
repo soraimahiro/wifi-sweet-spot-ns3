@@ -1,3 +1,4 @@
+#include "../lib/local-vaaa.h"
 /*
  * Realistic life-like Wi-Fi scenarios for evaluating dynamic A-MPDU frame
  * aggregation algorithms (Phase 2 of docs/experiment_design.md).
@@ -417,6 +418,12 @@ InstallBulkTcp(Ptr<Node> src,
     tracks.push_back(track);
 }
 
+#include "spurt-source.h"
+static bool bursts=false;
+static std::ofstream attempts;
+static void Audit(std::string label, Ptr<const Packet>,const Address&,const Address&,const SeqTsSizeHeader& h){
+    attempts<<label<<","<<h.GetSeq()<<","<<h.GetTs().GetNanoSeconds()<<"\n";
+}
 void
 InstallUdpCbr(Ptr<Node> src,
               Ptr<Node> dst,
@@ -446,7 +453,24 @@ InstallUdpCbr(Ptr<Node> src,
     onoff.SetAttribute("OffTime", StringValue("ns3::ConstantRandomVariable[Constant=0]"));
     onoff.SetAttribute("Tos", UintegerValue(tos));
     onoff.SetAttribute("EnableSeqTsSizeHeader", BooleanValue(true));
-    ApplicationContainer srcApps = onoff.Install(src);
+    bool voice = label.find("voip")!=std::string::npos;
+    if (voice && bursts) {
+        onoff.SetAttribute("OnTime",StringValue("ns3::UniformRandomVariable[Min=0.25|Max=1.6]"));
+        onoff.SetAttribute("OffTime",StringValue("ns3::UniformRandomVariable[Min=0.06|Max=0.65]"));
+    }
+    ApplicationContainer srcApps;
+    if(voice && phaseUs>=0){
+        if(phaseUs>3000 || packetSize!=160) throw std::runtime_error("spurt input");
+        auto gen=CreateObject<SpurtSource>();
+        gen->ip=dstIp; gen->port=port; gen->tos=tos; gen->end=Seconds(stopSec);
+        src->AddApplication(gen);
+        srcApps.Add(gen);
+    } else srcApps=onoff.Install(src);
+    if(voice) {
+        if(bursts && phaseUs<0) DynamicCast<OnOffApplication>(srcApps.Get(0))->AssignStreams(1000000+4*port);
+        if(!srcApps.Get(0)->TraceConnect("TxWithSeqTsSize",label,MakeCallback(&Audit)))
+            throw std::runtime_error("missing Tx trace");
+    }
     if (monitor)
     {
         monitor->Attach(srcApps.Get(0), sinkApps.Get(0), src->GetId(), dst->GetId(), port);
@@ -549,7 +573,9 @@ main(int argc, char* argv[])
 
     CommandLine cmd(__FILE__);
     cmd.AddValue("scenario", "Scenario: s1, s2a, s2b, s3, s4", scenario);
-    cmd.AddValue("algo", "Algorithm: vaaa, noagg, always, m1, m1-orig, m2, four-delay", algo);
+    cmd.AddValue("phaseUs","Spurt clock offset amplitude in us (-1 original, 0 or 3000)",phaseUs);
+    cmd.AddValue("bursts","Random voice talk and silence intervals",bursts);
+    cmd.AddValue("algo", "Algorithm: vaaa-practical, vaaa-window-practical, vaaa-window, vaaa, noagg, always, m1, m1-orig, m2, four-delay", algo);
     cmd.AddValue("controlStas", "Apply AP A-MPDU limit to associated non-VoIP STAs", controlStas);
     cmd.AddValue("resetOnHandoff", "Call target AP controller Reset() on handoff (s3)", resetOnHandoff);
     cmd.AddValue("simTime", "Simulation time [s] (0 = default: 120 for s3, 45 otherwise)", simTime);
@@ -598,9 +624,13 @@ main(int argc, char* argv[])
     ctrlParams.m2Increase = m2Increase;
     ctrlParams.m2Decrease = m2Decrease;
 
-    const bool useVaaa = algo == "vaaa";
+    const bool localWindow = algo == "vaaa-window-practical";
+    const bool local = localWindow || algo == "vaaa-practical" || algo == "local-vaaa" || algo == "reactive";
+    if(local) controlStas=false; // Local sensing controls managed APs only.
+    std::unique_ptr<LocalVaaa> policy;
+    const bool useVaaa = algo == "vaaa" || algo == "vaaa-window";
     auto makeController = [&]() {
-        auto c = CreateController(useVaaa ? "always" : algo, ctrlParams);
+        auto c = CreateController((local||useVaaa) ? "always" : algo, ctrlParams);
         NS_ABORT_MSG_IF(!c, "Unknown algorithm: " << algo);
         return c;
     };
@@ -646,8 +676,10 @@ main(int argc, char* argv[])
     {
         vaaa = std::make_unique<Vaaa>(tracker, latencyBudget, scenario == "s3" ? 1013120 : 1000000,
                                          outputPrefix, controlStas);
+        if(algo=="vaaa-window") vaaa->EnableWindow();
     }
     FlowKpiMonitor kpiMonitor(verbose);
+    attempts.open(outputPrefix+"_attempts.csv");
     PacketLatencyRecorder packetRecorder(outputPrefix + "_packets.csv", warmup);
     std::vector<TcpFlowTrack> tcpTracks;
     std::vector<TcpFlowTrack> neighborTcpTracks;
@@ -1244,8 +1276,10 @@ main(int argc, char* argv[])
     });
 
     Simulator::Stop(Seconds(simTime + 0.5));
+    if(local) policy=std::make_unique<LocalVaaa>(tracker,outputPrefix,algo!="reactive",scenario=="s3",Seconds(latencyBudget).GetNanoSeconds(),localWindow);
     if (vaaa) vaaa->Activate();
     Simulator::Run();
+    if(policy) policy->Finish();
     if (vaaa) vaaa->Finish();
 
     // ==================== Collect & write outputs ====================
@@ -1309,7 +1343,7 @@ main(int argc, char* argv[])
         isDynamic ? AnalyzeAmpduFile(ampduFile, warmup, ctrlParams.minAmpdu, (scenario == "s3"),
                                      handoffs)
                   : AmpduSummary{};
-    if (!isDynamic && !useVaaa)
+    if (!isDynamic && !useVaaa && !local)
     {
         ampduStats.meanBytes = static_cast<double>(initialAmpdu);
         ampduStats.minRatioPct = (initialAmpdu <= ctrlParams.minAmpdu) ? 100.0 : 0.0;

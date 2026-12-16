@@ -1,3 +1,4 @@
+#include "../lib/local-vaaa.h"
 /*
  * Experiments of the paper (refactored from wifi-central-controlled-aggregation_v199.cc):
  *
@@ -174,7 +175,7 @@ ParseCommandLine(int argc, char* argv[])
     cmd.AddValue("arpAliveTimeout", "ARP alive timeout [s]", p.arpAliveTimeout);
     cmd.AddValue("arpDeadTimeout", "ARP dead timeout [s]", p.arpDeadTimeout);
     cmd.AddValue("arpMaxRetries", "ARP max retries", p.arpMaxRetries);
-    cmd.AddValue("algo", "A-MPDU algorithm: vaaa (patched runtime), four-delay, noagg, always, m1, m1-orig, m2", p.algo);
+    cmd.AddValue("algo", "A-MPDU algorithm: vaaa-practical, vaaa-window-practical, vaaa-window, vaaa (patched runtime), four-delay, noagg, always, m1, m1-orig, m2", p.algo);
     cmd.AddValue("maxAmpduSize", "Maximum A-MPDU size [bytes]", p.maxAmpduSize);
     cmd.AddValue("latencyBudget", "VoIP delay budget [s] for VAAA and delay-based controllers", p.latencyBudget);
     cmd.AddValue("stepAdjustAmpdu", "Linear step [bytes]. M1 subtracts one step, m1-orig subtracts ten.", p.stepAdjustAmpdu);
@@ -439,8 +440,12 @@ main(int argc, char* argv[])
     cp.m2Increase = p.m2Increase;
     cp.m2Decrease = p.m2Decrease;
     // only used to validate and to know the initial size; each AP gets its own below
-    const bool useVaaa = p.algo == "vaaa";
-    std::unique_ptr<AmpduController> algo = useVaaa ? CreateController("always", cp) : CreateController(p.algo, cp);
+    const bool localWindow = p.algo == "vaaa-window-practical";
+    const bool local = localWindow || p.algo == "vaaa-practical" || p.algo == "local-vaaa" || p.algo == "reactive";
+    if(local) p.controlStas=false; // Local sensing controls managed APs only.
+    std::unique_ptr<LocalVaaa> policy;
+    const bool useVaaa = p.algo == "vaaa" || p.algo == "vaaa-window";
+    std::unique_ptr<AmpduController> algo = (local||useVaaa) ? CreateController("always", cp) : CreateController(p.algo, cp);
 
     std::string error = Validate(p, algo.get());
     if (!error.empty())
@@ -451,7 +456,7 @@ main(int argc, char* argv[])
     if(useVaaa&&(!std::isfinite(p.latencyBudget)||p.latencyBudget<=0||p.numberVoIPupload+p.numberVoIPdownload==0)){
         std::cerr<<"INPUT PARAMETER ERROR: native VAAA requires positive finite latencyBudget and a VoIP flow\n";return 1;
     }
-    const bool dynamic = algo->IsDynamic()||useVaaa;
+    const bool dynamic = algo->IsDynamic()||useVaaa||local;
     const uint32_t initialAmpdu = algo->GetInitialSize();
     const std::vector<uint16_t> channels = ChannelsOfWidth(p.channelWidth);
     const uint32_t numStas = p.NumStas();
@@ -748,6 +753,7 @@ main(int argc, char* argv[])
         nativeVaaa=std::make_unique<NativeVaaaBridge>(*nativeAudit,prefix);
         vaaa = std::make_unique<Vaaa>(tracker, p.latencyBudget, 1013120, prefix,
                                          p.controlStas, nativeVaaa->Codec());
+        if(p.algo=="vaaa-window") vaaa->EnableWindow();
         nativeVaaa->Bind(*vaaa);
     }
 
@@ -854,7 +860,7 @@ main(int argc, char* argv[])
         const Time interval = Seconds(p.timeMonitorKPIs);
         // same instants as v199: sample, then 0.1 ms later log, then 0.1 ms later decide
         kpis.Start(start, interval, prefix + "_KPIs.txt", start + interval + Seconds(0.0001));
-        if (dynamic&&!useVaaa)
+        if (dynamic&&!useVaaa&&!local)
         {
             manager = std::make_unique<CentralAggregationManager>(
                 tracker,
@@ -866,6 +872,7 @@ main(int argc, char* argv[])
         }
     }
 
+    if(local) policy=std::make_unique<LocalVaaa>(tracker,prefix,p.algo!="reactive",true,Seconds(p.latencyBudget).GetNanoSeconds(),localWindow);
     if(vaaa){
         vaaa->Activate();
         tracker.SetAssocChangeCallback([&](uint32_t,int32_t){vaaa->MembershipChanged();});
@@ -883,6 +890,7 @@ main(int argc, char* argv[])
     NS_LOG_INFO("Run simulation");
     Simulator::Stop(stop);
     Simulator::Run();
+    if(policy) policy->Finish();
 
 
     ResultConfig rc;

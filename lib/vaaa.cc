@@ -56,6 +56,7 @@ void Vaaa::RecordExternalTx(uint64_t id, uint64_t seq, int64_t tx, uint32_t)
 {
     auto& f = flows.at(id);
     ++creations;
+    if(windowEnabled && budget>path) f.window.Add(tx,budget-path);
     if (f.last >= 0 && tx > f.last) f.period = tx - f.last;
     f.last = tx;
     // Keep only attempts whose wireless service can still meet the budget.
@@ -134,7 +135,9 @@ int64_t Vaaa::Limit(uint32_t node, uint8_t tid, int64_t now)
             if (until + slack > 0) limit = std::min(limit, std::max<int64_t>(0, until));
         };
         for (const auto& [seq, tx] : f.pending) protect(tx);
-        if (f.period > 0 && f.last + f.period >= now) protect(f.last + f.period);
+        if(windowEnabled)
+            limit=std::min(limit,f.window.Cap(now,f.uplink?0:path,slack));
+        else if (f.period > 0 && f.last + f.period >= now) protect(f.last + f.period);
         if (limit == 0) break;
     }
     if (limit != unlimited) ++limited;
@@ -222,8 +225,16 @@ Vaaa::~Vaaa() { Disconnect(); }
 void Vaaa::Finish()
 {
     Disconnect();
+    if(windowEnabled) {
+        std::ofstream audit(prefix+"_windows.csv");
+        audit<<"flow,forecasts,hits,restarts\n";
+        for(const auto& [id,f]:flows)
+            audit<<id<<','<<f.window.forecasts<<','<<f.window.hits<<','<<f.window.restarts<<"\n";
+        audit.close();
+        if(!audit) throw std::runtime_error("window audit");
+    }
     std::ofstream out(prefix + "_vaaa.json");
-    out << R"({"controller":"vaaa","builds":)" << builds
+    out << R"({"controller":")" << (windowEnabled ? "vaaa-window" : "vaaa") << R"(","builds":)" << builds
         << R"(,"limited_builds":)" << limited << R"(,"voice_creations":)" << creations
         << R"(,"acknowledgements":)" << acknowledgements << R"(,"failures":)" << failures << "}\n";
     out.close();
