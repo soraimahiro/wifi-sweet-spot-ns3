@@ -1,4 +1,6 @@
 #!/bin/bash
+# Historical reproduction only. For the VAAA team study see docs/TEAM_GUIDE.md.
+echo "Standalone run. For VAAA team results use tools/vaaa_study.py instead." >&2
 # Experiment A: the runs behind Fig. 2 (legacy/sh/test451/452/453, 1 user):
 #   1 AP, 1 TCP download user + 1 VoIP upload user, 180 s, RngRun = seed
 #   fig2a: no aggregation        (test451)

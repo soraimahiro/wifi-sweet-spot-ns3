@@ -1,6 +1,36 @@
-# wifi-sweet-spot ns3
+# VAAA 無線網路 A-MPDU 聚合研究
 
-[English](README.md) | 繁體中文
+[研究歷程與簡報講稿](docs/research-progression.md#zh)涵蓋原論文重現、Four-Delay 與 VAAA 三個階段。
+
+[English](README.md) · [五人執行指南](docs/TEAM_GUIDE.md) · [實驗設計](docs/experiment_design.md) · [演算法與初步結果](docs/vaaa.md)
+
+[原始論文與實驗](#paper) · [獨立重現指令](#standalone) · [Four-Delay 配對實驗](#paired)
+
+VAAA 會根據語音封包的到達間隔，預估下一個封包需要無線通道的時間。當語音封包正在等待或即將抵達時，VAAA 會限制其他佇列的聚合傳輸時間。我們以 Four-Delay 為主要對照，同時比較另外六種設定。
+
+## 組員從這裡開始
+
+先依照[中文指南](docs/TEAM_GUIDE.md)設定修補版 ns-3.48。每位組員負責一個 RngRun，執行 A、B、S1、S2a、S2b、S3、S4 的全部方法。每人 **143 次**，合計 **715 次**。
+
+在 ns-3 根目錄執行，將第一行的 1 改成自己的組員編號。
+
+~~~bash
+member=1
+study=scratch/wifi-sweet-spot/tools/vaaa_study.py
+python3 "$study" "$member"             # 僅預覽
+python3 "$study" "$member" --run --jobs 4
+python3 "$study" "$member" --pack
+~~~
+
+請交回程式印出的 ZIP。每份應有 18 次 VAAA 與 19 次 Four-Delay。若只看到 s1、s2a、s2b、s3、s4 五個資料夾，請先核對輸出路徑。
+
+[控制器原始碼](lib/vaaa.cc) · [正式批次程式](tools/vaaa_study.py) · [原始論文與引用](README.md#citation) · [歷史實驗](docs/history.md)
+
+<a id="paper"></a>
+
+## 原始論文與實驗
+
+[整合前的完整說明](https://github.com/soraimahiro/wifi-sweet-spot-ns3/blob/12f5bdc/README.zh-TW.md)涵蓋原始程式、圖表與移植紀錄。下方保留這些資料，並標註目前版本的用法。
 
 用 ns-3 模擬 802.11 動態訊框聚合（A-MPDU）的實驗程式。
 
@@ -19,6 +49,8 @@ https://ieeexplore.ieee.org/document/9291427
 
 
 ## 目錄結構
+
+VAAA 另包含 [控制器](lib/vaaa.cc)、[模擬器修補檔](runtime/ns-3.48.patch) 與[批次程式](tools/vaaa_study.py)。
 
 ```
 CMakeLists.txt        把每個 cc/*.cc 編成一個程式，並連結 lib/*.cc
@@ -45,7 +77,7 @@ docs/
   experiment_design.md 實驗設計與規格說明書
   TEAM_GUIDE.md       5 人分工執行與結果統整指南
   AGENT_GUIDE.md      給組員 AI Agent 閱讀的工作守則
-run.sh                smoke test（4 個 AP、10 秒）
+run.sh                VAAA smoke test（4 個 AP、10 秒）
 legacy/               原始程式和腳本，不編譯（見 legacy/README.md）
 ```
 
@@ -61,6 +93,7 @@ topology 2、沒有影片串流）。它建立 ns-3 物件的順序和 v199 完�
 
 | `--algo` | 論文 | v199 的參數 |
 |---|---|---|
+| `vaaa` | 依等待中的語音封包及下一次預測到達時間限制聚合傳輸時長 | 本研究新增 |
 | `noagg` | 不聚合 | `--rateAPsWithAMPDUenabled=0.0` |
 | `always` | 一直聚合 | `--rateAPsWithAMPDUenabled=1.0 --aggregationDynamicAlgorithm=0` |
 | `m1` | Method #1（論文正文）：對稱線性降（`stepAdjustAmpdu`）、線性升（`stepAdjustAmpdu`） | — |
@@ -68,7 +101,7 @@ topology 2、沒有影片串流）。它建立 ns-3 物件的順序和 v199 完�
 | `m2` | Method #2：達到或超過預算時 x `m2Decrease`，低於預算時 x `m2Increase` | `--aggregationDynamicAlgorithm=1 --methodAdjustAmpdu=3` |
 | `four-delay` | 4 筆歷史最小平方法斜率趨勢煞車 + 對稱 ±`stepAdjustAmpdu` | — |
 
-預設值是 `--m2Increase=2.0 --m2Decrease=0.618`（和 v199 相同）。注意：論文
+論文模擬器的預設值是 `--m2Increase=2.0 --m2Decrease=0.618`（和 v199 相同）。注意：論文
 Fig. 4-7 的 Method #2 曲線（`test521.sh`）用的是 v199b11，也就是
 `--m2Increase=1.618`。
 
@@ -91,13 +124,17 @@ v199 有、但新程式已經沒有的參數：`wifiModel`、`version80211`、
 `numberVideoDownload`、`aggregationDisableAlgorithm`、`rateAPsWithAMPDUenabled`、
 `aggregationDynamicAlgorithm`、`methodAdjustAmpdu`（以及 v215 的雙頻段參數）。
 
-## 使用方式
+<a id="standalone"></a>
 
-從 ns-3 根目錄執行（本機 ns-3.48/3.49 或 Docker 容器內皆可）：
+## 個別實驗重現方式
+
+> 以下指令供個別實驗重現。正式批次請依照[五人執行指南](docs/TEAM_GUIDE.md)。原始 [M1 短測](https://github.com/soraimahiro/wifi-sweet-spot-ns3/blob/12f5bdc/run.sh) 使用舊版環境，目前的 `run.sh` 使用修補版 ns-3.48 執行 VAAA。
+
+請在 ns-3 根目錄執行。VAAA 短測需要修補版 ns-3.48。
 
 ```bash
 ./ns3 run "sweet-spot-paper --help"
-bash scratch/wifi-sweet-spot/run.sh                            # smoke test
+bash scratch/wifi-sweet-spot/run.sh                            # VAAA smoke test (patched ns-3.48)
 bash scratch/wifi-sweet-spot/sh/exp1.sh                        # Fig. 2（3 次 180 秒的模擬）並畫圖
 bash scratch/wifi-sweet-spot/sh/exp2.sh test431 test521        # Fig. 4-9 的模擬
 USERS=2 SEEDS=1 bash scratch/wifi-sweet-spot/sh/exp2.sh test431
@@ -109,17 +146,17 @@ PILOT=1 SEEDS=1 bash scratch/wifi-sweet-spot/sh/exp_realistic.sh all
 
 # 彙整與畫圖（輸出到 out/wifi-sweet-spot/figures/）
 python3 scratch/wifi-sweet-spot/plot_exp2.py
-python3 scratch/wifi-sweet-spot/plot_realistic.py
+python3 scratch/wifi-sweet-spot/plot_realistic.py --input-dir out/wifi-sweet-spot/realistic --output-dir out/wifi-sweet-spot/figures
 ```
 
-`sweet-spot-paper` 的輸出寫在 `out/wifi-sweet-spot/<exp1|exp2|smoke|verify>/`
+`sweet-spot-paper` 的輸出寫在 `out/wifi-sweet-spot/<exp1|exp2|verify>/`
 （含 `<name>_<surname>_KPIs.txt`、`_AMPDUvalues.txt`、`_positions.txt`、`_flows.txt`、
 `<name>_average.txt`）。
 `wifi-realistic-scenarios` 採一 run 一檔，將 `_summary.json`、`_packets.csv`、
 `_ampdu.txt`、`_chunks.csv`、`_handoffs.csv` 寫入
 `out/wifi-sweet-spot/realistic/<scenario>/`。
-完整的實驗規格與 5 人分工步驟見 [experiment_design.md](docs/experiment_design.md) 與
-[TEAM_GUIDE.md](docs/TEAM_GUIDE.md)。
+原始實驗規格與當時的 5 人分工步驟見 [experiment_design.md](docs/archive/experiment_design.md) 與
+[TEAM_GUIDE.md](docs/archive/TEAM_GUIDE.md)。
 
 ## 移植到 ns-3.48
 
@@ -147,12 +184,13 @@ python3 scratch/wifi-sweet-spot/plot_realistic.py
 注意：ns-3.30 和 ns-3.48 的 PHY/MAC 模型不同，所以結果應該和論文有相同的趨勢，
 但數值不會完全一樣。
 
+<a id="paired"></a>
+
 ## Four-delay 配對實驗
 
 PR #1 的四筆延遲歷史控制器與對稱線性基準保留於獨立程式
 `cc/sweet-spot-delay-study.cc`，以 `run_delay_study.py` 平行執行。
 建置、參數及輸出定義請見 [DELAY_HISTORY_STUDY.md](docs/DELAY_HISTORY_STUDY.md)。
-此程式保留原本單 AP 配對實驗；模組化程式的 `--algo` 選項維持
-`noagg`、`always`、`m1`、`m2`。`legacy/cc/` 原始參考程式保持不變。
+此程式保留原本單 AP 配對實驗。兩個模組化模擬器也可透過 `--algo=four-delay` 執行四筆延遲控制器。`legacy/cc/` 原始參考程式保持不變。
 `plot_fig2.py --study-dir <results> --run <RngRun>` 可繪製配對實驗，
 不帶參數時仍產出原論文實驗的合併圖及個別子圖。

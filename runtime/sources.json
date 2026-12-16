@@ -1,0 +1,8 @@
+{
+  "src/wifi/model/frame-exchange-manager.cc": "7aefb4560706a9e249ec34bf36d2fe5a1f6abb8a7ebc2bafe0d17d5c1987f660",
+  "src/wifi/model/ht/ht-frame-exchange-manager.cc": "7b02c09507f8a992a1488543a181c1f37fbcf6812bb32df682c57b21fd70e380",
+  "src/wifi/model/phy-entity.cc": "afbe6d4b0ac671bb7fcef065b2d607699ba7c8e2cbd38a84862721c56e5977e4",
+  "src/wifi/model/qos-frame-exchange-manager.cc": "07f1ffd4f120d71d330dd0ee244605d113b4a27615941cd351b1a97eea8ea229",
+  "src/wifi/model/frame-final-build-audit.h": "0613480a68c2a9e956011bbc508f5f25c1992ef41a0c7d6d0e47784363118030",
+  "src/wifi/model/ampdu-final-build-abi.h": "11da1f06060f6bf8322cda49347aba4ca7d5f21202dde97e8bc30f6846e82ff2"
+}
