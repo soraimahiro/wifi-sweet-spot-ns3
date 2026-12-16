@@ -2,7 +2,7 @@
 
 [繁體中文](extension-zh.md) · [Algorithms](vaaa-family.md) · [Results and versions](../results/README.md)
 
-The completed AP-only study uses a 4 ms budget. Its [five-method core](../results/core-c10c8b657524/summary.csv) and the [refined comparison](../results/refined-20545bf132e6/summary.csv) cover A and the S scenarios. The next focused B experiment needs no core rerun.
+The completed AP-only study uses a 4 ms budget. Its [five-method core](../results/core-c10c8b657524/summary.csv) and the [refined comparison](../results/refined-20545bf132e6/summary.csv) cover A and the S scenarios. The [focused B study](../results/refined-20545bf132e6/B-focused/README.md) is complete with 75 verified cases. The commands below reproduce it independently of the core.
 
 ## Choose a scope
 

@@ -31,7 +31,8 @@
 
 使用時間窗後，理想資訊下的未達標率從 25.86% 降至 3.27%，本地觀測下則從 13.78% 降至 2.64%，兩者都犧牲部分 TCP 吞吐量。後續的靜音判斷修正沒有改變 S2a 的 Window Practical 結果。在沒有語音優先權的 S2b，同樣抖動下未達標率為 54.67%。[完整 21 組比較](results/README.md)
 
-- [原始核心實驗](results/core-c10c8b657524/summary.csv) 包含四種 VAAA 和 Four-Delay。[修正後比較](results/refined-20545bf132e6/summary.csv) 使用新版 Window Practical 搭配兩組既有對照。修正靜音判斷後，只有 Window Practical 重新跑過完整長度。
+- [原始核心實驗](results/core-c10c8b657524/summary.csv) 包含四種 VAAA 和 Four-Delay。[修正後比較](results/refined-20545bf132e6/summary.csv) 使用新版 Window Practical 搭配兩組既有對照。核心實驗修正靜音判斷後，只有 Window Practical 重新跑過完整長度。
+- [精簡版 B 的 75 筆實驗](results/refined-20545bf132e6/B-focused/README.md)已完成。五種負載下，Window Practical 的平均語音未達標率均最低。B20 的未達標率為 33.27%，TCP 吞吐量為 298.75 Mbps，低於 Practical 的 330.12 Mbps，高於 Four-Delay 的 263.36 Mbps。
 - 在 ns-3.48 根目錄執行 `python3 scratch/wifi-sweet-spot/tools/extension.py 1 --scope B-focused` 可預覽第 1 位組員的 15 個案例。[執行與彙整指南](docs/extension-zh.md)
 
 ## 先前的工作

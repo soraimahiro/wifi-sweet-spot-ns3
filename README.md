@@ -31,10 +31,14 @@ The core study measures voice packets that arrive after **4 ms** or go missing, 
 
 With jitter, Window reduced misses from 25.86% to 3.27% with ideal information and from 13.78% to 2.64% with local observations. Both gains cost TCP throughput. The later silence refinement left all S2a Window Practical outcomes unchanged. Without voice priority in S2b, it missed 54.67% of deadlines at the same jitter setting. [See all 21 settings, including failures and tradeoffs](results/README.md).
 
+### Experiment B · Network load
+
+[All 75 focused cases](results/refined-20545bf132e6/B-focused/README.md) are complete. Window Practical had the lowest mean 4 ms miss rate at each of the five loads. At B20 it missed 33.27% of deadlines at 298.75 Mbps, compared with 36.13% at 330.12 Mbps for Practical and 36.03% at 263.36 Mbps for Four-Delay.
+
 ## Start here
 
 - **Understand the methods** with the [timing example and information boundaries](docs/vaaa-family.md).
-- **Compare all four VAAA variants** in the [original five-method core](results/core-c10c8b657524/summary.csv). The [refined comparison](results/refined-20545bf132e6/summary.csv) covers Window Practical and two controls. Only Window Practical received a full-duration rerun after the silence change.
+- **Compare all four VAAA variants** in the [original five-method core](results/core-c10c8b657524/summary.csv). The [refined comparison](results/refined-20545bf132e6/summary.csv) covers Window Practical and two controls. Only Window Practical was rerun for that core comparison after the silence change.
 - **Preview the focused load study** from the ns-3.48 root with `python3 scratch/wifi-sweet-spot/tools/extension.py 1 --scope B-focused`. This prints 15 cases for member 1. [Setup and collection](docs/extension.md) cover the patched runtime and all five members.
 
 ## Earlier work
