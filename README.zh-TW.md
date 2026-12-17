@@ -39,8 +39,9 @@ Wi-Fi A-MPDU 訊框聚合把多個小封包打包一次傳送，可大幅提升�
 
 以下所有 ns-3 指令皆從 **ns-3 根目錄** 執行（假設本專案位於 `scratch/wifi-sweet-spot/`）。模擬器原始輸出會寫入 `out/wifi-sweet-spot/`（不進 Git）；報告與圖表所用的精簡驗證數據則整理存放在 `results/`。
 
-### 1. 環境準備與 MAC Patch 編譯
+### 1. 環境需求與 MAC Patch 編譯
 
+- **系統需求**：[ns-3.48](https://www.nsnam.org/)、`bash`（執行 `sh/` 批次腳本與 `run.sh`）與 `Python 3`（`tools/` 執行器僅需標準函式庫；`plot.py` 繪圖需 `matplotlib`、`numpy`、`pandas`）。
 - 週期性演算法（`noagg`、`always`、`m1`、`m1-orig`、`m2`、`four-delay`）可直接於原版 ns-3.48 編譯執行。
 - `VAAA` 家族（`vaaa`、`vaaa-window`、`vaaa-practical`、`vaaa-window-practical`）須先於 ns-3.48 套用 [runtime/ns-3.48.patch](runtime/ns-3.48.patch) 以啟用 MAC 層逐包空中時間回呼：
 

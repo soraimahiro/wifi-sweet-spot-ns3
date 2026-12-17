@@ -39,8 +39,9 @@ Wi-Fi A-MPDU frame aggregation improves bulk TCP throughput by packing multiple 
 
 All ns-3 commands below are run from the **ns-3 root directory** (with this repository placed at `scratch/wifi-sweet-spot/`). Raw simulation outputs are written to `out/wifi-sweet-spot/` (not tracked in Git); curated datasets used for the report are stored in `results/`.
 
-### 1. Build Environment & MAC Patch
+### 1. Prerequisites, Build Environment & MAC Patch
 
+- **Dependencies**: [ns-3.48](https://www.nsnam.org/), `bash` (for batch scripts under `sh/` and `run.sh`), and `Python 3` (standard library for `tools/` runners; `matplotlib`, `numpy`, and `pandas` for `plot.py`).
 - Periodic controllers (`noagg`, `always`, `m1`, `m1-orig`, `m2`, `four-delay`) build and run on stock ns-3.48.
 - `VAAA` variants (`vaaa`, `vaaa-window`, `vaaa-practical`, `vaaa-window-practical`) require applying [runtime/ns-3.48.patch](runtime/ns-3.48.patch) onto ns-3.48 to enable the per-build MAC airtime hook:
 
