@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 600" width="1100" height="600" font-family="'Inter','Helvetica Neue',Arial,sans-serif">
+  <defs>
+    <marker id="ah-tcp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="ah-vo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="ah-4k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ah-game" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker>
+    <marker id="ah-nbr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="1100" height="600" fill="#ffffff"/>
+
+  <!-- Overlapping BSS coverage circles (OBSS) -->
+  <circle cx="300" cy="300" r="272" fill="#0072B2" fill-opacity="0.06" stroke="#0072B2" stroke-width="2" stroke-dasharray="8,6"/>
+  <circle cx="800" cy="300" r="272" fill="#D55E00" fill-opacity="0.07" stroke="#D55E00" stroke-width="2" stroke-dasharray="8,6"/>
+
+  <text x="300" y="510" font-size="17" font-weight="bold" text-anchor="middle" fill="#0072B2">Home BSS (home-ap)</text>
+  <text x="800" y="510" font-size="17" font-weight="bold" text-anchor="middle" fill="#D55E00">Neighbor BSS (neighbor-ap)</text>
+
+  <!-- Wired Backbone & Server -->
+  <line x1="300" y1="256" x2="300" y2="42" stroke="#666" stroke-width="2.4" stroke-dasharray="7,5"/>
+  <line x1="800" y1="256" x2="800" y2="42" stroke="#666" stroke-width="2.4" stroke-dasharray="7,5"/>
+  <line x1="300" y1="42" x2="800" y2="42" stroke="#666" stroke-width="2.4" stroke-dasharray="7,5"/>
+  <rect x="485" y="18" width="130" height="46" rx="8" fill="#eef2f6" stroke="#444" stroke-width="2"/>
+  <text x="550" y="48" font-size="18" font-weight="bold" text-anchor="middle" fill="#222">Server</text>
+
+  <!-- OBSS Contention (between the two APs, in the overlap zone) -->
+  <rect x="452" y="226" width="196" height="56" rx="10" fill="#fff1ec" stroke="#D55E00" stroke-width="2.2"/>
+  <text x="550" y="250" font-size="15.5" font-weight="bold" text-anchor="middle" fill="#b43c00">Shared Ch 36 (OBSS)</text>
+  <text x="550" y="270" font-size="13.5" text-anchor="middle" fill="#b43c00">CSMA/CA Contention (20 m)</text>
+  <line x1="342" y1="300" x2="760" y2="300" stroke="#D55E00" stroke-width="2.6" stroke-dasharray="5,5" marker-start="url(#ah-nbr)" marker-end="url(#ah-nbr)"/>
+
+  <!-- Controller badge (Home only) -->
+  <rect x="46" y="274" width="170" height="52" rx="9" fill="#fff7e6" stroke="#d48806" stroke-width="2"/>
+  <text x="131" y="296" font-size="15" font-weight="bold" text-anchor="middle" fill="#874d00">A-MPDU Controller</text>
+  <text x="131" y="316" font-size="13.5" text-anchor="middle" fill="#874d00">(Home BSS only)</text>
+  <line x1="216" y1="300" x2="264" y2="300" stroke="#d48806" stroke-width="2" stroke-dasharray="5,4"/>
+
+  <!-- Home traffic arrows (AP#1 to the four corners) -->
+  <line x1="268" y1="280" x2="219" y2="196" stroke="#009E73" stroke-width="3" marker-end="url(#ah-vo)"/>
+  <line x1="207" y1="204" x2="256" y2="288" stroke="#009E73" stroke-width="3" marker-end="url(#ah-vo)"/>
+  <line x1="344" y1="288" x2="393" y2="204" stroke="#0072B2" stroke-width="3" marker-end="url(#ah-tcp)"/>
+  <line x1="381" y1="196" x2="332" y2="280" stroke="#0072B2" stroke-width="3" marker-end="url(#ah-tcp)"/>
+  <line x1="256" y1="312" x2="207" y2="396" stroke="#CC79A7" stroke-width="3" marker-end="url(#ah-game)"/>
+  <line x1="219" y1="404" x2="268" y2="320" stroke="#CC79A7" stroke-width="3" marker-end="url(#ah-game)"/>
+  <line x1="338" y1="316" x2="387" y2="400" stroke="#E69F00" stroke-width="3" marker-end="url(#ah-4k)"/>
+
+  <!-- Home AP -->
+  <path d="M286,268 A18,18 0 0 1 314,268" fill="none" stroke="#0072B2" stroke-width="2.5"/>
+  <rect x="266" y="278" width="68" height="44" rx="8" fill="#f0f5fa" stroke="#0072B2" stroke-width="2.6"/>
+  <text x="300" y="307" font-size="18" font-weight="bold" text-anchor="middle" fill="#0072B2">AP#1</text>
+
+  <!-- Home devices (four corners) -->
+  <rect x="103" y="148" width="104" height="44" rx="9" fill="#fff" stroke="#009E73" stroke-width="2.5"/>
+  <text x="155" y="176" font-size="16.5" font-weight="bold" text-anchor="middle" fill="#009E73">Phone</text>
+  <text x="155" y="136" font-size="13.5" text-anchor="middle" fill="#333">VoIP (AC_VO)</text>
+
+  <rect x="393" y="148" width="104" height="44" rx="9" fill="#fff" stroke="#0072B2" stroke-width="2.5"/>
+  <text x="445" y="176" font-size="16.5" font-weight="bold" text-anchor="middle" fill="#0072B2">Laptop</text>
+  <text x="445" y="136" font-size="13.5" text-anchor="middle" fill="#333">Bulk TCP</text>
+
+  <rect x="103" y="408" width="104" height="44" rx="9" fill="#fff" stroke="#CC79A7" stroke-width="2.5"/>
+  <text x="155" y="436" font-size="16.5" font-weight="bold" text-anchor="middle" fill="#CC79A7">Desktop</text>
+  <text x="155" y="472" font-size="13.5" text-anchor="middle" fill="#333">Gaming UDP</text>
+
+  <rect x="393" y="408" width="104" height="44" rx="9" fill="#fff" stroke="#E69F00" stroke-width="2.5"/>
+  <text x="445" y="436" font-size="16.5" font-weight="bold" text-anchor="middle" fill="#E69F00">Smart TV</text>
+  <text x="445" y="472" font-size="13.5" text-anchor="middle" fill="#333">4K Stream</text>
+
+  <!-- Neighbor AP & Traffic -->
+  <line x1="836" y1="282" x2="888" y2="226" stroke="#D55E00" stroke-width="3.2" marker-end="url(#ah-nbr)"/>
+  <line x1="836" y1="318" x2="888" y2="374" stroke="#D55E00" stroke-width="3.2" marker-end="url(#ah-nbr)"/>
+
+  <path d="M786,268 A18,18 0 0 1 814,268" fill="none" stroke="#D55E00" stroke-width="2.5"/>
+  <rect x="766" y="278" width="68" height="44" rx="8" fill="#fff4ef" stroke="#D55E00" stroke-width="2.6"/>
+  <text x="800" y="307" font-size="18" font-weight="bold" text-anchor="middle" fill="#D55E00">AP#2</text>
+
+  <rect x="896" y="178" width="128" height="44" rx="9" fill="#fff" stroke="#D55E00" stroke-width="2.6"/>
+  <text x="960" y="206" font-size="16.5" font-weight="bold" text-anchor="middle" fill="#D55E00">Neighbor 1</text>
+
+  <rect x="896" y="378" width="128" height="44" rx="9" fill="#fff" stroke="#D55E00" stroke-width="2.6"/>
+  <text x="960" y="406" font-size="16.5" font-weight="bold" text-anchor="middle" fill="#D55E00">Neighbor 2</text>
+  <text x="960" y="444" font-size="14.5" text-anchor="middle" fill="#222">2× Bulk TCP Down</text>
+
+  <!-- Unmanaged badge -->
+  <rect x="862" y="274" width="196" height="52" rx="9" fill="#fff" stroke="#D55E00" stroke-width="2"/>
+  <text x="960" y="297" font-size="15" font-weight="bold" text-anchor="middle" fill="#D55E00">Unmanaged: 65,535 B</text>
+  <text x="960" y="317" font-size="13.5" text-anchor="middle" fill="#D55E00">(Fixed Max Aggregation)</text>
+</svg>

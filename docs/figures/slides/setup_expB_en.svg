@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 580" width="820" height="580" font-family="'Inter','Helvetica Neue',Arial,sans-serif">
+  <defs>
+    <marker id="ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+  </defs>
+  <rect width="820" height="580" fill="#ffffff"/>
+
+  <!-- Central Controller / Server bar on top -->
+  <rect x="190" y="18" width="440" height="50" rx="10" fill="#fff7e6" stroke="#d48806" stroke-width="2.2"/>
+  <text x="410" y="49" font-size="18" font-weight="bold" text-anchor="middle" fill="#874d00">Central Controller + L2 Bridge + Server</text>
+  <line x1="410" y1="68" x2="410" y2="106" stroke="#555" stroke-width="2.4" stroke-dasharray="6,4"/>
+
+  <!-- 4x4 Grid Arena -->
+  <rect x="90" y="106" width="640" height="410" rx="16" fill="#fcfcf8" stroke="#c9c2a8" stroke-width="2.2"/>
+
+  <!-- 4x4 AP nodes (x = 170, 330, 490, 650; y = 165, 265, 365, 465) -->
+  <!-- Light coverage rings -->
+  <g fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-opacity="0.25" stroke-width="1.2" stroke-dasharray="4,4">
+    <circle cx="170" cy="165" r="56"/><circle cx="330" cy="165" r="56"/><circle cx="490" cy="165" r="56"/><circle cx="650" cy="165" r="56"/>
+    <circle cx="170" cy="265" r="56"/><circle cx="330" cy="265" r="56"/><circle cx="490" cy="265" r="56"/><circle cx="650" cy="265" r="56"/>
+    <circle cx="170" cy="365" r="56"/><circle cx="330" cy="365" r="56"/><circle cx="490" cy="365" r="56"/><circle cx="650" cy="365" r="56"/>
+    <circle cx="170" cy="465" r="56"/><circle cx="330" cy="465" r="56"/><circle cx="490" cy="465" r="56"/><circle cx="650" cy="465" r="56"/>
+  </g>
+
+  <!-- 50 m spacing indicator -->
+  <line x1="170" y1="126" x2="330" y2="126" stroke="#555" stroke-width="1.6" marker-start="url(#ah-dim)" marker-end="url(#ah-dim)"/>
+  <text x="250" y="121" font-size="14" font-weight="bold" text-anchor="middle" fill="#444">50 m</text>
+
+  <!-- 16 AP squares -->
+  <g fill="#f0f2f5" stroke="#222" stroke-width="2">
+    <rect x="148" y="149" width="44" height="32" rx="6"/><rect x="308" y="149" width="44" height="32" rx="6"/><rect x="468" y="149" width="44" height="32" rx="6"/><rect x="628" y="149" width="44" height="32" rx="6"/>
+    <rect x="148" y="249" width="44" height="32" rx="6"/><rect x="308" y="249" width="44" height="32" rx="6"/><rect x="468" y="249" width="44" height="32" rx="6"/><rect x="628" y="249" width="44" height="32" rx="6"/>
+    <rect x="148" y="349" width="44" height="32" rx="6"/><rect x="308" y="349" width="44" height="32" rx="6"/><rect x="468" y="349" width="44" height="32" rx="6"/><rect x="628" y="349" width="44" height="32" rx="6"/>
+    <rect x="148" y="449" width="44" height="32" rx="6"/><rect x="308" y="449" width="44" height="32" rx="6"/><rect x="468" y="449" width="44" height="32" rx="6"/><rect x="628" y="449" width="44" height="32" rx="6"/>
+  </g>
+  <g font-size="13" font-weight="bold" text-anchor="middle" fill="#111">
+    <text x="170" y="170">AP</text><text x="330" y="170">AP</text><text x="490" y="170">AP</text><text x="650" y="170">AP</text>
+    <text x="170" y="270">AP</text><text x="330" y="270">AP</text><text x="490" y="270">AP</text><text x="650" y="270">AP</text>
+    <text x="170" y="370">AP</text><text x="330" y="370">AP</text><text x="490" y="370">AP</text><text x="650" y="370">AP</text>
+    <text x="170" y="470">AP</text><text x="330" y="470">AP</text><text x="490" y="470">AP</text><text x="650" y="470">AP</text>
+  </g>
+
+  <!-- Scattered Mobile STAs (N TCP Down + N VoIP Up) -->
+  <!-- TCP STAs (Blue dots) -->
+  <g fill="#0072B2" stroke="#fff" stroke-width="2">
+    <circle cx="222" cy="192" r="9"/><circle cx="385" cy="148" r="9"/><circle cx="540" cy="212" r="9"/>
+    <circle cx="132" cy="312" r="9"/><circle cx="284" cy="318" r="9"/><circle cx="445" cy="308" r="9"/>
+    <circle cx="615" cy="316" r="9"/><circle cx="218" cy="422" r="9"/><circle cx="536" cy="432" r="9"/>
+    <circle cx="688" cy="426" r="9"/>
+  </g>
+  <!-- VoIP STAs (Green dots) -->
+  <g fill="#009E73" stroke="#fff" stroke-width="2">
+    <circle cx="128" cy="212" r="9"/><circle cx="290" cy="210" r="9"/><circle cx="446" cy="195" r="9"/>
+    <circle cx="606" cy="202" r="9"/><circle cx="378" cy="306" r="9"/><circle cx="545" cy="348" r="9"/>
+    <circle cx="126" cy="418" r="9"/><circle cx="374" cy="422" r="9"/><circle cx="448" cy="492" r="9"/>
+    <circle cx="604" cy="492" r="9"/>
+  </g>
+
+  <!-- Compact bottom legend -->
+  <rect x="148" y="538" width="26" height="20" rx="4" fill="#f0f2f5" stroke="#222" stroke-width="1.8"/>
+  <text x="184" y="554" font-size="15.5" fill="#222">16 APs (4×4, 16 Channels)</text>
+  <circle cx="425" cy="548" r="8" fill="#0072B2"/>
+  <text x="441" y="554" font-size="15.5" fill="#222">N× TCP Down</text>
+  <circle cx="585" cy="548" r="8" fill="#009E73"/>
+  <text x="601" y="554" font-size="15.5" fill="#222">N× VoIP Up (1 m/s)</text>
+</svg>

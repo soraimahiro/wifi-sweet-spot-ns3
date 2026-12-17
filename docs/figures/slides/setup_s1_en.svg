@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 580" width="820" height="580" font-family="'Inter','Helvetica Neue',Arial,sans-serif">
+  <defs>
+    <marker id="ah-tcp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="ah-vo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="ah-4k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ah-game" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker>
+  </defs>
+  <rect width="820" height="580" fill="#ffffff"/>
+
+  <!-- Room box -->
+  <rect x="24" y="70" width="772" height="490" rx="16" fill="#fcfcf8" stroke="#c9c2a8" stroke-width="2.4"/>
+  <text x="48" y="100" font-size="16" font-weight="bold" fill="#8a7f5a">Living Room (~26 m × 20 m)</text>
+
+  <!-- Wired link & Server -->
+  <line x1="410" y1="262" x2="410" y2="58" stroke="#666" stroke-width="2.4" stroke-dasharray="7,5"/>
+  <rect x="345" y="14" width="130" height="44" rx="8" fill="#eef2f6" stroke="#444" stroke-width="2"/>
+  <text x="410" y="42" font-size="18" font-weight="bold" text-anchor="middle" fill="#222">Server</text>
+  <text x="422" y="180" font-size="14.5" fill="#555">1 Gbps / 1 ms</text>
+
+  <!-- Controller badge -->
+  <rect x="72" y="288" width="200" height="54" rx="10" fill="#fff7e6" stroke="#d48806" stroke-width="2"/>
+  <text x="172" y="311" font-size="15.5" font-weight="bold" text-anchor="middle" fill="#874d00">A-MPDU Controller</text>
+  <text x="172" y="331" font-size="13.5" text-anchor="middle" fill="#874d00">AC_BE / AC_BK (4 ms)</text>
+  <line x1="272" y1="315" x2="372" y2="315" stroke="#d48806" stroke-width="2" stroke-dasharray="5,4"/>
+
+  <!-- Traffic arrows (AP to the four corners) -->
+  <line x1="371" y1="290" x2="207" y2="200" stroke="#009E73" stroke-width="3.2" marker-end="url(#ah-vo)"/>
+  <line x1="201" y1="212" x2="365" y2="302" stroke="#009E73" stroke-width="3.2" marker-end="url(#ah-vo)"/>
+  <line x1="455" y1="302" x2="619" y2="212" stroke="#0072B2" stroke-width="3.2" marker-end="url(#ah-tcp)"/>
+  <line x1="613" y1="200" x2="449" y2="290" stroke="#0072B2" stroke-width="3.2" marker-end="url(#ah-tcp)"/>
+  <line x1="365" y1="328" x2="201" y2="406" stroke="#CC79A7" stroke-width="3.2" marker-end="url(#ah-game)"/>
+  <line x1="207" y1="418" x2="371" y2="340" stroke="#CC79A7" stroke-width="3.2" marker-end="url(#ah-game)"/>
+  <line x1="452" y1="334" x2="616" y2="412" stroke="#E69F00" stroke-width="3.2" marker-end="url(#ah-4k)"/>
+
+  <!-- AP -->
+  <path d="M395,283 A20,20 0 0 1 425,283" fill="none" stroke="#222" stroke-width="2.5"/>
+  <path d="M387,275 A30,30 0 0 1 433,275" fill="none" stroke="#222" stroke-width="2.5"/>
+  <rect x="374" y="293" width="72" height="44" rx="8" fill="#f0f2f5" stroke="#222" stroke-width="2.5"/>
+  <text x="410" y="322" font-size="19" font-weight="bold" text-anchor="middle" fill="#111">AP</text>
+  <text x="410" y="362" font-size="14.5" text-anchor="middle" fill="#555"><tspan font-weight="bold" fill="#222">home-ap</tspan> · Ch 36</text>
+
+  <!-- Phone (top-left) -->
+  <rect x="60" y="150" width="136" height="48" rx="10" fill="#fff" stroke="#009E73" stroke-width="2.8"/>
+  <text x="128" y="181" font-size="18.5" font-weight="bold" text-anchor="middle" fill="#009E73">Phone</text>
+  <text x="128" y="124" font-size="14.5" text-anchor="middle" fill="#222">Bidirectional VoIP</text>
+  <text x="128" y="143" font-size="13.5" text-anchor="middle" fill="#555">160 B / 20 ms · AC_VO</text>
+
+  <!-- Laptop (top-right) -->
+  <rect x="624" y="150" width="136" height="48" rx="10" fill="#fff" stroke="#0072B2" stroke-width="2.8"/>
+  <text x="692" y="181" font-size="18.5" font-weight="bold" text-anchor="middle" fill="#0072B2">Laptop</text>
+  <text x="692" y="124" font-size="14.5" text-anchor="middle" fill="#222">Bulk TCP Down + Up</text>
+  <text x="692" y="143" font-size="13.5" text-anchor="middle" fill="#555">AC_BE</text>
+
+  <!-- Desktop (bottom-left) -->
+  <rect x="60" y="420" width="136" height="48" rx="10" fill="#fff" stroke="#CC79A7" stroke-width="2.8"/>
+  <text x="128" y="451" font-size="18.5" font-weight="bold" text-anchor="middle" fill="#CC79A7">Desktop</text>
+  <text x="128" y="492" font-size="14.5" text-anchor="middle" fill="#222">Gaming UDP (80 B / 16 ms)</text>
+  <text x="128" y="511" font-size="13.5" text-anchor="middle" fill="#555">AC_BE (No QoS)</text>
+
+  <!-- Smart TV (bottom-right) -->
+  <rect x="624" y="420" width="136" height="48" rx="10" fill="#fff" stroke="#E69F00" stroke-width="2.8"/>
+  <text x="692" y="451" font-size="18.5" font-weight="bold" text-anchor="middle" fill="#E69F00">Smart TV</text>
+  <text x="692" y="492" font-size="14.5" text-anchor="middle" fill="#222">4K Video (4 MB / 2 s)</text>
+  <text x="692" y="511" font-size="13.5" text-anchor="middle" fill="#555">TCP · AC_BE</text>
+</svg>
