@@ -1,22 +1,42 @@
 #!/usr/bin/env python3
-"""Plot the VAAA S1–S4 results after tools/vaaa_study.py collect.
+"""Unified plotting script for wifi-sweet-spot (Fig. 1-10 & per-scenario TCP charts).
 
-Run python3 scratch/wifi-sweet-spot/plot_realistic.py from the ns-3 root.
-Use explicit --input-dir and --output-dir for historical results.
+By default, reads curated datasets from scratch/wifi-sweet-spot/results/ and writes
+figures to scratch/wifi-sweet-spot/docs/figures/. Every subcommand also accepts custom
+input paths (e.g., raw ns-3 outputs under out/wifi-sweet-spot/).
+
+Usage (from ns-3 root or wifi-sweet-spot repo):
+  python3 plot.py all
+  python3 plot.py exp1       # Fig. 1 (Experiment A time series)
+  python3 plot.py exp2       # Fig. 2 (2x2: Phase 1 Exp B + Phase 3 Focused B)
+  python3 plot.py realistic  # Fig. 3-8 + standalone fig_s*_tcp.png
+  python3 plot.py extension  # Fig. 9-10 (AP-only jitter & cross-scenario overview)
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 import math
+import re
 from collections import defaultdict
 from pathlib import Path
 
-import matplotlib.pyplot as plt
-import numpy as np
+import matplotlib
 
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
+import numpy as np
+import pandas as pd
+
+REPO_ROOT = Path(__file__).resolve().parent
+DEFAULT_RESULTS = REPO_ROOT / "results"
+DEFAULT_OUT = REPO_ROOT / "docs" / "figures"
+
+# Two-sided 95% Student-t critical values by degrees of freedom (df = n - 1)
 T_CRIT_95 = {
     1: 12.706,
     2: 4.303,
@@ -27,7 +47,282 @@ T_CRIT_95 = {
     7: 2.365,
     8: 2.306,
     9: 2.262,
+    14: 2.145,
 }
+
+
+def ci95_t(vals: list[float]) -> float:
+    n = len(vals)
+    if n < 2:
+        return 0.0
+    sd = float(np.std(vals, ddof=1))
+    return T_CRIT_95.get(n - 1, 1.96) * sd / math.sqrt(n)
+
+
+def open_packet_csv(summary_path: Path):
+    """Open *_packets.csv or *_packets.csv.gz paired with a *_summary.json file."""
+    raw = Path(str(summary_path).replace("_summary.json", "_packets.csv"))
+    if raw.exists():
+        return raw.open("r")
+    gz = Path(str(raw) + ".gz")
+    if gz.exists():
+        return gzip.open(gz, "rt")
+    return None
+
+
+# =============================================================================
+# Phase 1 Experiment A (Fig. 1)
+# =============================================================================
+
+EXP1_X_MAX_S = 120
+EXP1_TCP_YMAX = 70
+EXP1_DELAY_YMAX = 0.2
+EXP1_TCP_COLOR = "#ED7D31"
+EXP1_UDP_COLOR = "#5B9BD5"
+
+
+def read_kpis(path: Path) -> pd.DataFrame:
+    df = pd.read_csv(path, sep="\t")
+    df.columns = ["t", "flow", "app", "port", "delay", "jitter", "rx", "lost", "thr"]
+    df["delay"] = pd.to_numeric(df["delay"], errors="coerce")
+    df["thr"] = pd.to_numeric(df["thr"], errors="coerce")
+    return df
+
+
+def _plot_exp1_panel(ax, df: pd.DataFrame, title: str) -> None:
+    voip = df[df["app"] == "VoIP_upload"]
+    tcp = df[df["app"] == "TCP_download"].groupby("t")["thr"].sum() / 1e6
+
+    ax.plot(tcp.index, tcp.values, color=EXP1_TCP_COLOR, lw=1.2, label="Throughput TCP")
+    ax.set_xlim(0, EXP1_X_MAX_S)
+    ax.set_ylim(0, EXP1_TCP_YMAX)
+    ax.set_ylabel("Throughput [Mbps]", fontweight="bold")
+    ax.set_xlabel("Simulation time [s]", fontweight="bold")
+    ax.set_title(title, fontweight="bold", fontsize=11)
+    ax.grid(color="#D9D9D9", lw=0.6)
+    ax.set_axisbelow(True)
+
+    ax2 = ax.twinx()
+    for i, (_, flow) in enumerate(voip.groupby("flow")):
+        ax2.plot(
+            flow["t"],
+            flow["delay"].clip(upper=EXP1_DELAY_YMAX),
+            color=EXP1_UDP_COLOR,
+            lw=1.0,
+            label="delay UDP" if i == 0 else None,
+        )
+        over = flow[(flow["delay"] > EXP1_DELAY_YMAX) & (flow["t"] <= EXP1_X_MAX_S)]
+        if not over.empty:
+            ax2.plot(over["t"], [EXP1_DELAY_YMAX] * len(over), "^", color=EXP1_UDP_COLOR, ms=5, clip_on=False)
+    ax2.set_ylim(0, EXP1_DELAY_YMAX)
+    ax2.set_ylabel("Delay [s]", fontweight="bold")
+    ax2.yaxis.set_major_locator(mticker.MultipleLocator(0.02))
+
+    h1, l1 = ax.get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax2.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=8, frameon=False)
+
+
+def run_exp1(input_dir: Path, output_dir: Path, seed: int = 2) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    specs = [
+        ("noagg", "(a) No-Agg"),
+        ("always", "(b) Always-Agg"),
+        ("m1", "(c) Method #1"),
+        ("m2", "(d) Method #2"),
+        ("four-delay", "(e) Four-Delay"),
+        ("vaaa", "(f) VAAA"),
+    ]
+    items: list[tuple[Path, str]] = []
+    for algo, title in specs:
+        kpi = input_dir / f"A_algo-{algo}_ctrlsta-1_resetho-1_seed-{seed}" / "run_paper_KPIs.txt"
+        if kpi.is_file():
+            items.append((kpi, title))
+    # Fallback for standalone sh/exp1.sh layout (fig2a_seed-2_KPIs.txt, etc.)
+    if not items:
+        for name, title in [("fig2a", "(a) No-Agg"), ("fig2b", "(b) Always-Agg"), ("fig2c", "(c) Method #1"), ("fig2d", "(d) Method #2")]:
+            kpi = input_dir / f"{name}_seed-{seed}_KPIs.txt"
+            if kpi.is_file():
+                items.append((kpi, title))
+    if not items:
+        raise SystemExit(f"[plot:exp1] No KPIs files found in {input_dir}")
+
+    ncols = 2
+    nrows = (len(items) + ncols - 1) // ncols
+    fig, axes = plt.subplots(nrows, ncols, figsize=(12.5, 3.6 * nrows), squeeze=False)
+    axes_flat = axes.flatten()
+    for ax, (path, title) in zip(axes_flat, items):
+        _plot_exp1_panel(ax, read_kpis(path), title)
+    for unused in axes_flat[len(items) :]:
+        unused.axis("off")
+
+    fig.suptitle(
+        f"Fig. 1: Experiment A Single-AP Time Series (ns-3.48, Seed {seed}, First {EXP1_X_MAX_S} s)",
+        fontsize=13,
+        fontweight="bold",
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
+    out = output_dir / "fig1_exp1_timeseries.png"
+    fig.savefig(out, dpi=180)
+    plt.close(fig)
+    print(f"[plot:exp1] Saved {out}")
+
+
+# =============================================================================
+# Experiment B Merged 2x2 Scaling (Fig. 2: Phase 1 Baseline + Phase 3 Focused B)
+# =============================================================================
+
+EXP2_PRESETS = {
+    "test411": ("No-Agg", "#4D4D4D", "o"),
+    "test412": ("Always-Agg", "#D55E00", "s"),
+    "test431": ("Method #1", "#009E73", "^"),
+    "test521": ("Method #2", "#E69F00", "D"),
+    "test_four_delay": ("Four-Delay", "#CC79A7", "*"),
+}
+
+EXT_METHOD_STYLE = {
+    "four-delay": ("Four-Delay (AP-only)", "#CC79A7", "*", "-"),
+    "vaaa": ("VAAA (Original)", "#4D4D4D", "s", "--"),
+    "vaaa-window": ("VAAA-Window", "#0072B2", "P", "-"),
+    "vaaa-practical": ("VAAA-Practical", "#E69F00", "D", "-"),
+    "vaaa-window-practical": ("VAAA-Window-Practical (Refined)", "#009E73", "^", "-"),
+}
+
+EXT_METHOD_ALIASES = {
+    "Four-Delay": "four-delay",
+    "VAAA Practical": "vaaa-practical",
+    "Refined Window Practical": "vaaa-window-practical",
+    "VAAA Window Practical": "vaaa-window-practical",
+}
+
+
+def normalize_ext_method(raw: str) -> str:
+    return EXT_METHOD_ALIASES.get(raw.strip(), raw.strip())
+
+
+def load_ext_rows(csv_path: Path) -> dict[tuple[str, int, str], list[dict]]:
+    groups: dict[tuple[str, int, str], list[dict]] = defaultdict(list)
+    with csv_path.open() as f:
+        for row in csv.DictReader(f):
+            groups[(row["scenario"], int(row["phase_us"]), normalize_ext_method(row["method"]))].append(row)
+    return groups
+
+
+def _parse_exp2_average(path: Path) -> dict[int, list[tuple[float, float]]]:
+    data: dict[int, list[tuple[float, float]]] = defaultdict(list)
+    seen: set[tuple[int, int]] = set()
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("\t")
+        m = re.search(r"TcpDownUsers-(\d+)_seed-(\d+)", parts[0])
+        if not m:
+            continue
+        n_users, seed = int(m.group(1)), int(m.group(2))
+        if (n_users, seed) in seen:
+            continue
+        seen.add((n_users, seed))
+        kv = {parts[i].strip(): parts[i + 1].strip() for i in range(1, len(parts) - 1, 2)}
+        try:
+            voip_ms = float(kv["Average VoIP upload latency [s]"]) * 1000.0
+            tcp_mbps = float(kv["Total TCP download throughput [bps]"]) / 1e6
+        except (KeyError, ValueError):
+            continue
+        data[n_users].append((voip_ms, tcp_mbps))
+    return data
+
+
+def run_exp2(exp2_dir: Path, b_focused_csv: Path | None, output_dir: Path) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    loaded: dict[str, dict[int, list[tuple[float, float]]]] = {}
+    for preset in EXP2_PRESETS:
+        fpath = exp2_dir / f"{preset}_average.txt"
+        if fpath.exists():
+            parsed = _parse_exp2_average(fpath)
+            if parsed:
+                loaded[preset] = parsed
+    if not loaded:
+        raise SystemExit(f"[plot:exp2] No *_average.txt found in {exp2_dir}")
+
+    has_b = b_focused_csv is not None and b_focused_csv.exists()
+    nrows = 2 if has_b else 1
+    fig, axes = plt.subplots(nrows, 2, figsize=(12.2, 4.6 * nrows), squeeze=False)
+
+    # Top row: Phase 1 paper baseline (unpatched ns-3.48, 3 seeds)
+    ax_lat, ax_thr = axes[0, 0], axes[0, 1]
+    for preset, by_n in loaded.items():
+        label, color, marker = EXP2_PRESETS[preset]
+        ns = sorted(by_n.keys())
+        lat_m = [float(np.mean([v[0] for v in by_n[n]])) for n in ns]
+        lat_e = [ci95_t([v[0] for v in by_n[n]]) for n in ns]
+        thr_m = [float(np.mean([v[1] for v in by_n[n]])) for n in ns]
+        thr_e = [ci95_t([v[1] for v in by_n[n]]) for n in ns]
+        ax_lat.errorbar(ns, lat_m, yerr=lat_e, label=label, color=color, marker=marker, linewidth=1.8, capsize=3)
+        ax_thr.errorbar(ns, thr_m, yerr=thr_e, label=label, color=color, marker=marker, linewidth=1.8, capsize=3)
+
+    ax_lat.axhline(4.0, color="gray", linestyle="--", linewidth=1.2, label="Latency budget (4 ms)")
+    ax_lat.set_title("(a) Phase 1 Baseline: VoIP Average Delay (3 seeds, unpatched ns-3.48)")
+    ax_lat.set_xlabel("Concurrent Users per Traffic Type (N)")
+    ax_lat.set_ylabel("VoIP Average Delay (ms)")
+    ax_lat.set_xticks([4, 8, 12, 16, 20])
+    ax_lat.set_ylim(bottom=0)
+    ax_lat.grid(True, linestyle=":", alpha=0.6)
+    ax_lat.legend(fontsize=8)
+
+    ax_thr.set_title("(b) Phase 1 Baseline: Aggregate TCP Throughput")
+    ax_thr.set_xlabel("Concurrent Users per Traffic Type (N)")
+    ax_thr.set_ylabel("Total TCP Throughput (Mbps)")
+    ax_thr.set_xticks([4, 8, 12, 16, 20])
+    ax_thr.set_ylim(bottom=0)
+    ax_thr.grid(True, linestyle=":", alpha=0.6)
+    ax_thr.legend(fontsize=8)
+
+    # Bottom row: Phase 3 Focused B (AP-only, patched ns-3.48, 5 seeds)
+    if has_b and b_focused_csv is not None:
+        b_groups = load_ext_rows(b_focused_csv)
+        loads = [4, 8, 12, 16, 20]
+        ax_miss, ax_btcp = axes[1, 0], axes[1, 1]
+        for m in ["four-delay", "vaaa-practical", "vaaa-window-practical"]:
+            label, color, marker, ls = EXT_METHOD_STYLE[m]
+            miss_m, miss_e, tcp_m, tcp_e = [], [], [], []
+            for n in loads:
+                rs = b_groups.get((f"B{n}", -1, m), [])
+                mv = [float(r["miss_pct"]) for r in rs]
+                tv = [float(r["mbps"]) for r in rs]
+                miss_m.append(float(np.mean(mv)) if mv else float("nan"))
+                miss_e.append(ci95_t(mv))
+                tcp_m.append(float(np.mean(tv)) if tv else float("nan"))
+                tcp_e.append(ci95_t(tv))
+            ax_miss.errorbar(loads, miss_m, yerr=miss_e, label=label, color=color, marker=marker, linestyle=ls, linewidth=2.0, markersize=7, capsize=3)
+            ax_btcp.errorbar(loads, tcp_m, yerr=tcp_e, label=label, color=color, marker=marker, linestyle=ls, linewidth=2.0, markersize=7, capsize=3)
+
+        ax_miss.set_title("(c) Phase 3 AP-Only Focused B: VoIP 4 ms Miss Rate (5 seeds, patched ns-3.48)")
+        ax_miss.set_xlabel("Concurrent Users per Traffic Type (N)")
+        ax_miss.set_ylabel("VoIP Miss Rate (>4 ms + Loss, %)")
+        ax_miss.set_xticks(loads)
+        ax_miss.set_ylim(bottom=0)
+        ax_miss.grid(True, linestyle=":", alpha=0.6)
+        ax_miss.legend(fontsize=8)
+
+        ax_btcp.set_title("(d) Phase 3 AP-Only Focused B: Aggregate TCP Throughput")
+        ax_btcp.set_xlabel("Concurrent Users per Traffic Type (N)")
+        ax_btcp.set_ylabel("Total TCP Throughput (Mbps)")
+        ax_btcp.set_xticks(loads)
+        ax_btcp.set_ylim(bottom=0)
+        ax_btcp.grid(True, linestyle=":", alpha=0.6)
+        ax_btcp.legend(fontsize=8)
+
+    fig.suptitle("Fig. 2: Experiment B 16-AP Multi-User Scaling (95% CI, Student-t)", fontsize=13, fontweight="bold", y=0.995)
+    fig.tight_layout(rect=(0, 0, 1, 0.965))
+    out = output_dir / "fig2_exp2_scaling.png"
+    fig.savefig(out, dpi=200)
+    plt.close(fig)
+    print(f"[plot:exp2] Saved {out}")
+
+
+# =============================================================================
+# Phase 2 Realistic Scenarios (Fig. 3-8 + fig_s*_tcp.png)
+# =============================================================================
 
 ALGO_ORDER = ["vaaa", "vaaa-window", "four-delay", "noagg", "always", "m1", "m1-orig", "m2", "m2-double"]
 # Okabe-Ito colorblind-safe palette (high-contrast solid colors + distinct markers)
@@ -165,10 +460,10 @@ def plot_fig4_s1_waveform(runs_by_path: list[tuple[Path, dict]], out_dir: Path) 
         ax = axes_flat[idx]
         p, r = by_algo[algo]
         label, color, _ = ALGO_STYLE[algo]
-        pkt_csv = Path(str(p).replace("_summary.json", "_packets.csv"))
+        pkt_ctx = open_packet_csv(p)
         ts_raw, d_raw = [], []
-        if pkt_csv.exists():
-            with pkt_csv.open() as f:
+        if pkt_ctx is not None:
+            with pkt_ctx as f:
                 for row in csv.DictReader(f):
                     if "voip" in row["flow"]:
                         t = float(row["rx_s"])
@@ -313,10 +608,10 @@ def plot_fig6_s2_cdf(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -> No
             for p, r in runs_by_path:
                 if r["scenario"] != sc or r["algo"] != algo:
                     continue
-                pkt_csv = Path(str(p).replace("_summary.json", "_packets.csv"))
-                if not pkt_csv.exists():
+                pkt_ctx = open_packet_csv(p)
+                if pkt_ctx is None:
                     continue
-                with pkt_csv.open() as f:
+                with pkt_ctx as f:
                     for row in csv.DictReader(f):
                         if "voip" in row["flow"]:
                             delays.append(max(0.05, float(row["delay_ms"])))
@@ -367,8 +662,8 @@ def plot_fig7_s3_handoff(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -
         bin_vals: list[list[float]] = [[] for _ in range(len(centers))]
         for p, _ in items:
             ho_csv = Path(str(p).replace("_summary.json", "_handoffs.csv"))
-            pkt_csv = Path(str(p).replace("_summary.json", "_packets.csv"))
-            if not ho_csv.exists() or not pkt_csv.exists():
+            pkt_ctx = open_packet_csv(p)
+            if not ho_csv.exists() or pkt_ctx is None:
                 continue
             ho_times = []
             with ho_csv.open() as f:
@@ -376,7 +671,7 @@ def plot_fig7_s3_handoff(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -
                     ho_times.append(float(row["time_s"]))
             if not ho_times:
                 continue
-            with pkt_csv.open() as f:
+            with pkt_ctx as f:
                 for row in csv.DictReader(f):
                     if "voip_up" not in row["flow"]:
                         continue
@@ -569,59 +864,195 @@ def write_table2(primary: dict[tuple[str, str], list[dict]], out_dir: Path) -> N
     print(f"[plot_realistic] Saved {table_path}")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Plot VAAA and matched baselines for S1–S4")
-    parser.add_argument("--input-dir", type=Path, default=Path("out/vaaa-study/realistic"))
-    parser.add_argument(
-        "--extra-dir",
-        type=Path,
-        action="append",
-        default=[],
-        help="Optional extra directory containing <scenario>/*_summary.json (e.g. vaaa-window extension)",
-    )
-    parser.add_argument(
-        "--algos",
-        type=str,
-        default="",
-        help="Optional comma-separated whitelist of algorithms to include (e.g. noagg,always,m1,m2,four-delay,vaaa)",
-    )
-    parser.add_argument("--output-dir", type=Path, default=Path("out/vaaa-study/figures"))
-    args = parser.parse_args()
 
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    runs_by_path = load_runs(args.input_dir)
-    for extra in args.extra_dir:
-        runs_by_path.extend(load_runs(extra))
-    if args.algos:
-        allowed = {a.strip() for a in args.algos.split(",") if a.strip()}
-        runs_by_path = [(p, r) for p, r in runs_by_path if r["algo"] in allowed]
+
+def run_realistic(input_dir: Path, output_dir: Path, write_table: bool = False) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    runs_by_path = load_runs(input_dir)
     if not runs_by_path:
-        raise SystemExit(f"No summaries in {args.input_dir}. Run tools/vaaa_study.py collect first.")
-
-    commits = {r.get("git_commit", "unknown") for _, r in runs_by_path}
-    if len(commits) > 1:
-        print(f"[plot_realistic] WARNING: mixed git commits detected across runs: {sorted(commits)}")
-    else:
-        print(f"[plot_realistic] All {len(runs_by_path)} runs from git commit: {next(iter(commits))}")
+        raise SystemExit(f"[plot:realistic] No *_summary.json found under {input_dir}")
 
     primary: dict[tuple[str, str], list[dict]] = defaultdict(list)
     ablation_ap_only: dict[str, list[dict]] = defaultdict(list)
     for _, r in runs_by_path:
         if r["control_stas"] and r["reset_on_handoff"]:
             primary[(r["scenario"], r["algo"])].append(r)
-        elif r["algo"] == "vaaa-window" and r["reset_on_handoff"]:
-            primary[(r["scenario"], r["algo"])].append(r)
         elif r["scenario"] == "s1" and not r["control_stas"]:
             ablation_ap_only[r["algo"]].append(r)
 
-    write_table2(primary, args.output_dir)
-    plot_fig3_pareto(primary, args.output_dir)
-    plot_fig4_s1_waveform(runs_by_path, args.output_dir)
-    plot_fig5_s1_qoe(primary, ablation_ap_only, args.output_dir)
-    plot_fig6_s2_cdf(runs_by_path, args.output_dir)
-    plot_fig7_s3_handoff(runs_by_path, args.output_dir)
-    plot_fig8_s4_obss(primary, args.output_dir)
-    plot_per_scenario_tcp(primary, args.output_dir)
+    plot_fig3_pareto(primary, output_dir)
+    plot_fig4_s1_waveform(runs_by_path, output_dir)
+    plot_fig5_s1_qoe(primary, ablation_ap_only, output_dir)
+    plot_fig6_s2_cdf(runs_by_path, output_dir)
+    plot_fig7_s3_handoff(runs_by_path, output_dir)
+    plot_fig8_s4_obss(primary, output_dir)
+    plot_per_scenario_tcp(primary, output_dir)
+    if write_table:
+        write_table2(primary, output_dir)
+
+
+# =============================================================================
+# Phase 3 AP-Only & Voice Jitter Extension (Fig. 9-10)
+# =============================================================================
+
+
+def _overlay_refined(groups: dict[tuple[str, int, str], list[dict]], refined_csv: Path) -> None:
+    for key, rows in load_ext_rows(refined_csv).items():
+        if key[2] == "vaaa-window-practical":
+            groups[key] = rows
+
+
+def plot_fig9_jitter(groups: dict[tuple[str, int, str], list[dict]], out_dir: Path) -> None:
+    phases = [-1, 0, 1000, 3000]
+    phase_labels = ["Continuous", "Spurt ±0 ms", "Spurt ±1 ms", "Spurt ±3 ms"]
+    methods = ["four-delay", "vaaa", "vaaa-window", "vaaa-practical", "vaaa-window-practical"]
+    scenarios = [("s1", "S1: Living Room (Mixed)"), ("s2a", "S2a: Multitasking (AC_VO)")]
+
+    fig, axes = plt.subplots(2, 2, figsize=(12.0, 7.4), sharex=True)
+    x = np.arange(len(phases))
+
+    for col, (sc, title) in enumerate(scenarios):
+        ax_miss, ax_tcp = axes[0, col], axes[1, col]
+        for m in methods:
+            label, color, marker, ls = EXT_METHOD_STYLE[m]
+            miss_m, miss_e, tcp_m, tcp_e = [], [], [], []
+            for ph in phases:
+                rs = groups.get((sc, ph, m), [])
+                mv = [float(r["miss_pct"]) for r in rs]
+                tv = [float(r["mbps"]) for r in rs]
+                miss_m.append(float(np.mean(mv)) if mv else float("nan"))
+                miss_e.append(ci95_t(mv))
+                tcp_m.append(float(np.mean(tv)) if tv else float("nan"))
+                tcp_e.append(ci95_t(tv))
+            ax_miss.errorbar(x, miss_m, yerr=miss_e, label=label, color=color, marker=marker, linestyle=ls, linewidth=1.8, markersize=7, capsize=3)
+            ax_tcp.errorbar(x, tcp_m, yerr=tcp_e, label=label, color=color, marker=marker, linestyle=ls, linewidth=1.8, markersize=7, capsize=3)
+        ax_miss.set_title(title)
+        ax_miss.set_ylabel("VoIP Miss Rate (>4 ms + Loss, %)")
+        ax_miss.grid(True, linestyle=":", alpha=0.6)
+        ax_miss.set_ylim(bottom=0)
+        ax_tcp.set_ylabel("Bulk TCP Throughput (Mbps)")
+        ax_tcp.set_xticks(x, phase_labels)
+        ax_tcp.grid(True, linestyle=":", alpha=0.6)
+        ax_tcp.set_ylim(bottom=0)
+
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 0.965))
+    fig.suptitle("Fig. 9: Voice Jitter & Talk-Spurt Sensitivity (AP-only, 5 seeds, 95% CI)", y=0.995)
+    fig.tight_layout(rect=(0, 0, 1, 0.89))
+    out_path = out_dir / "fig9_jitter_sensitivity.png"
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    print(f"[plot:extension] Saved {out_path}")
+
+
+def plot_fig10_overview(groups: dict[tuple[str, int, str], list[dict]], out_dir: Path) -> None:
+    scenarios = ["A", "s1", "s2a", "s2b", "s3", "s4"]
+    sc_labels = ["Exp A\n(1 AP)", "S1\n(Home)", "S2a\n(AC_VO)", "S2b\n(AC_BE)", "S3\n(Roam)", "S4\n(OBSS)"]
+    methods = ["four-delay", "vaaa-window", "vaaa-practical", "vaaa-window-practical"]
+
+    fig, axes = plt.subplots(2, 2, figsize=(13.5, 7.6))
+    x = np.arange(len(scenarios))
+    w = 0.20
+
+    for col, (phase, phase_title) in enumerate([(-1, "Continuous Voice"), (3000, "Talk Spurts ±3 ms Jitter")]):
+        ax_miss, ax_tcp = axes[0, col], axes[1, col]
+        for idx, m in enumerate(methods):
+            label, color, _, _ = EXT_METHOD_STYLE[m]
+            offset = (idx - 1.5) * w
+            miss_m, miss_e, tcp_m, tcp_e = [], [], [], []
+            for sc in scenarios:
+                ph = -1 if sc == "A" else phase
+                rs = groups.get((sc, ph, m), [])
+                mv = [float(r["miss_pct"]) for r in rs]
+                tv = [float(r["mbps"]) for r in rs]
+                miss_m.append(float(np.mean(mv)) if mv else 0.0)
+                miss_e.append(ci95_t(mv))
+                tcp_m.append(float(np.mean(tv)) if tv else 0.0)
+                tcp_e.append(ci95_t(tv))
+            ax_miss.bar(x + offset, miss_m, w, yerr=miss_e, label=label, color=color, capsize=2.2)
+            ax_tcp.bar(x + offset, tcp_m, w, yerr=tcp_e, label=label, color=color, capsize=2.2)
+
+        ax_miss.set_title(f"{phase_title} — VoIP Miss Rate (%)")
+        ax_miss.set_ylabel("VoIP Miss Rate (>4 ms + Loss, %)")
+        ax_miss.set_xticks(x, sc_labels)
+        ax_miss.grid(True, axis="y", linestyle=":", alpha=0.6)
+        ax_miss.set_ylim(0, 75)
+        ax_tcp.set_title(f"{phase_title} — Bulk TCP Throughput (Mbps)")
+        ax_tcp.set_ylabel("TCP Throughput (Mbps)")
+        ax_tcp.set_xticks(x, sc_labels)
+        ax_tcp.grid(True, axis="y", linestyle=":", alpha=0.6)
+        if phase == 3000:
+            ax_miss.text(0, 65, "*Exp A:\ncont. only", ha="center", fontsize=7.5, color="#555555")
+
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 0.96))
+    fig.suptitle("Fig. 10: AP-Only Cross-Scenario Comparison (5 seeds, RngRun 6–10, 95% CI)", y=0.995)
+    fig.tight_layout(rect=(0, 0, 1, 0.91))
+    out_path = out_dir / "fig10_extension_overview.png"
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    print(f"[plot:extension] Saved {out_path}")
+
+
+def run_extension(core_csv: Path, refined_csv: Path | None, output_dir: Path) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    groups = load_ext_rows(core_csv)
+    if not groups:
+        raise SystemExit(f"[plot:extension] No rows found in {core_csv}")
+    if refined_csv is not None and refined_csv.exists():
+        _overlay_refined(groups, refined_csv)
+    plot_fig9_jitter(groups, output_dir)
+    plot_fig10_overview(groups, output_dir)
+
+
+# =============================================================================
+# CLI Entrypoint
+# =============================================================================
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Unified plotting script for wifi-sweet-spot (Fig. 1-10)")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_all = sub.add_parser("all", help="Generate all figures (Fig. 1-10 + fig_s*_tcp.png) from results/")
+    p_all.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS)
+    p_all.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
+
+    p_e1 = sub.add_parser("exp1", help="Plot Fig. 1 (Experiment A time series)")
+    p_e1.add_argument("--input-dir", type=Path, default=DEFAULT_RESULTS / "exp1")
+    p_e1.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
+    p_e1.add_argument("--seed", type=int, default=2)
+
+    p_e2 = sub.add_parser("exp2", help="Plot Fig. 2 (2x2: Phase 1 Exp B + Phase 3 Focused B)")
+    p_e2.add_argument("--input-dir", type=Path, default=DEFAULT_RESULTS / "exp2")
+    p_e2.add_argument("--b-focused-csv", type=Path, default=DEFAULT_RESULTS / "refined-20545bf132e6/B-focused/runs.csv")
+    p_e2.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
+
+    p_r = sub.add_parser("realistic", help="Plot Fig. 3-8 + standalone TCP charts")
+    p_r.add_argument("--input-dir", type=Path, default=DEFAULT_RESULTS / "realistic")
+    p_r.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
+    p_r.add_argument("--write-table", action="store_true")
+
+    p_x = sub.add_parser("extension", help="Plot Fig. 9-10 (AP-only jitter & overview)")
+    p_x.add_argument("--core-csv", type=Path, default=DEFAULT_RESULTS / "core-c10c8b657524/core-runs.csv")
+    p_x.add_argument("--refined-csv", type=Path, default=DEFAULT_RESULTS / "refined-20545bf132e6/runs.csv")
+    p_x.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
+
+    args = parser.parse_args()
+    if args.cmd == "all":
+        res = args.results_dir
+        run_exp1(res / "exp1", args.output_dir)
+        run_exp2(res / "exp2", res / "refined-20545bf132e6/B-focused/runs.csv", args.output_dir)
+        run_realistic(res / "realistic", args.output_dir)
+        run_extension(res / "core-c10c8b657524/core-runs.csv", res / "refined-20545bf132e6/runs.csv", args.output_dir)
+    elif args.cmd == "exp1":
+        run_exp1(args.input_dir, args.output_dir, seed=args.seed)
+    elif args.cmd == "exp2":
+        run_exp2(args.input_dir, args.b_focused_csv, args.output_dir)
+    elif args.cmd == "realistic":
+        run_realistic(args.input_dir, args.output_dir, write_table=args.write_table)
+    elif args.cmd == "extension":
+        run_extension(args.core_csv, args.refined_csv, args.output_dir)
 
 
 if __name__ == "__main__":
