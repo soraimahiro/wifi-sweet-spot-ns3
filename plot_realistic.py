@@ -145,70 +145,68 @@ def plot_fig3_pareto(primary: dict[tuple[str, str], list[dict]], out_dir: Path) 
 
 
 def plot_fig4_s1_waveform(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -> None:
-    # Pick seed 1 dynamic runs from s1 (and seed 6 for AP-only vaaa-window extension)
-    s1_runs = [
-        (p, r)
-        for p, r in runs_by_path
-        if r["scenario"] == "s1"
-        and (
-            (
-                r["control_stas"]
-                and r["rng_run"] == 1
-                and r["algo"] in ("m1", "m1-orig", "m2", "four-delay", "m2-double", "vaaa")
-            )
-            or (r["algo"] == "vaaa-window" and r["rng_run"] == 6)
-        )
-    ]
-    if not s1_runs:
+    # Pick seed 1 primary runs from s1 (all 6 strategies in a 2x3 grid, direct per-packet VoIP delay)
+    panel_order = ["noagg", "always", "m1", "m2", "four-delay", "vaaa"]
+    by_algo = {}
+    for p, r in runs_by_path:
+        if r["scenario"] == "s1" and r["control_stas"] and r["rng_run"] == 1 and r["algo"] in panel_order:
+            by_algo[r["algo"]] = (p, r)
+    present = [a for a in panel_order if a in by_algo]
+    if not present:
         return
 
-    # Sort consistently by ALGO_ORDER
-    order_idx = {a: i for i, a in enumerate(ALGO_ORDER)}
-    s1_runs.sort(key=lambda item: order_idx.get(item[1]["algo"], 99))
+    ncols = 3
+    nrows = (len(present) + ncols - 1) // ncols
+    fig, axes = plt.subplots(nrows, ncols, figsize=(15.0, 3.8 * nrows), sharex=True, sharey=True, squeeze=False)
+    axes_flat = axes.flatten()
+    letters = "abcdef"
 
-    bin_w = 0.5  # 0.5 s aggregation window for clean mean & jitter (std dev) curves
-    bins = np.arange(10.0, 35.0 + bin_w, bin_w)
-    centers = 0.5 * (bins[:-1] + bins[1:])
-
-    fig, (ax_mean, ax_std) = plt.subplots(2, 1, figsize=(11, 6.2), sharex=True)
-    for p, r in s1_runs:
-        algo = r["algo"]
+    for idx, algo in enumerate(present):
+        ax = axes_flat[idx]
+        p, r = by_algo[algo]
         label, color, _ = ALGO_STYLE[algo]
         pkt_csv = Path(str(p).replace("_summary.json", "_packets.csv"))
-        if not pkt_csv.exists():
-            continue
-        bucket: list[list[float]] = [[] for _ in range(len(centers))]
-        with pkt_csv.open() as f:
-            for row in csv.DictReader(f):
-                if "voip" in row["flow"]:
-                    t = float(row["rx_s"])
-                    if 10.0 <= t < 35.0:
-                        bi = int((t - 10.0) / bin_w)
-                        if 0 <= bi < len(centers):
-                            bucket[bi].append(float(row["delay_ms"]))
-        means = [float(np.mean(b)) if b else float("nan") for b in bucket]
-        stds = [float(np.std(b, ddof=1)) if len(b) > 1 else float("nan") for b in bucket]
-        lw = 2.1 if algo.startswith("vaaa") else 1.4
-        alpha = 0.95 if algo.startswith("vaaa") else 0.88
-        ax_mean.plot(centers, means, label=label, color=color, linewidth=lw, alpha=alpha)
-        ax_std.plot(centers, stds, label=label, color=color, linewidth=lw, alpha=alpha)
+        ts_raw, d_raw = [], []
+        if pkt_csv.exists():
+            with pkt_csv.open() as f:
+                for row in csv.DictReader(f):
+                    if "voip" in row["flow"]:
+                        t = float(row["rx_s"])
+                        d = float(row["delay_ms"])
+                        if 10.0 <= t < 35.0:
+                            ts_raw.append(t)
+                            d_raw.append(d)
+        if ts_raw:
+            ax.plot(ts_raw, d_raw, color=color, alpha=0.85, linewidth=0.85)
+        ax.axhline(4.0, color="red", linestyle="--", linewidth=1.1, alpha=0.9)
 
-    ax_mean.axhline(4.0, color="red", linestyle="--", linewidth=1.1, label="4 ms budget")
-    ax_mean.set_ylabel("0.5 s Mean Delay (ms)")
-    ax_mean.set_title("(a) VoIP 0.5 s Window Mean Delay")
-    ax_mean.set_ylim(bottom=0)
-    ax_mean.grid(True, linestyle=":", alpha=0.6)
+        tcp_mbps = r["tcp"]["total_mbps"]
+        mean_d = float(np.mean(d_raw)) if d_raw else float("nan")
+        std_d = float(np.std(d_raw, ddof=1)) if len(d_raw) > 1 else float("nan")
+        ax.text(
+            0.97,
+            0.94,
+            f"TCP: {tcp_mbps:.1f} Mbps\nMean: {mean_d:.2f} ms | Jitter: {std_d:.2f} ms",
+            transform=ax.transAxes,
+            ha="right",
+            va="top",
+            fontsize=8.5,
+            bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#cccccc", alpha=0.92),
+        )
+        ax.set_title(f"({letters[idx]}) {label}", fontweight="bold", fontsize=11)
+        ax.set_xlim(10.0, 35.0)
+        ax.set_ylim(0.0, 15.0)
+        ax.grid(True, linestyle=":", alpha=0.6)
+        if idx % ncols == 0:
+            ax.set_ylabel("VoIP Packet Delay (ms)")
+        if idx >= (nrows - 1) * ncols:
+            ax.set_xlabel("Simulation Time (s)")
 
-    ax_std.set_xlabel("Simulation Time (s)")
-    ax_std.set_ylabel("0.5 s Delay Std Dev (ms)")
-    ax_std.set_title("(b) VoIP 0.5 s Window Delay Jitter (Std Dev)")
-    ax_std.set_ylim(bottom=0)
-    ax_std.grid(True, linestyle=":", alpha=0.6)
+    for unused in axes_flat[len(present):]:
+        unused.axis("off")
 
-    handles, labels = ax_mean.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=min(len(labels), 5), frameon=False, bbox_to_anchor=(0.5, 0.955), fontsize=9)
-    fig.suptitle("Fig. 4: Scenario 1 VoIP Delay Stability & Jitter Over Time (Seed 1, 0.5 s Window)", y=0.995)
-    fig.tight_layout(rect=(0, 0, 1, 0.91), h_pad=1.4)
+    fig.suptitle("Fig. 4: Scenario 1 Per-Packet VoIP Delay by Strategy (Seed 1, 10–35 s)", fontsize=13, fontweight="bold", y=0.99)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(out_dir / "fig4_s1_waveform.png", dpi=200)
     plt.close(fig)
     print(f"[plot_realistic] Saved {out_dir / 'fig4_s1_waveform.png'}")
@@ -501,6 +499,40 @@ def plot_fig8_s4_obss(primary: dict[tuple[str, str], list[dict]], out_dir: Path)
     print(f"[plot_realistic] Saved {out_dir / 'fig8_s4_obss.png'}")
 
 
+def plot_per_scenario_tcp(primary: dict[tuple[str, str], list[dict]], out_dir: Path) -> None:
+    """Generate standalone unified-blue TCP throughput bar charts for every scenario."""
+    specs = [
+        ("s1", "fig_s1_tcp.png", "Scenario 1 (S1): Bulk TCP Throughput (5 seeds, 95% CI)"),
+        ("s2a", "fig_s2a_tcp.png", "Scenario 2a (S2a, With QoS): Bulk TCP Throughput (5 seeds, 95% CI)"),
+        ("s2b", "fig_s2b_tcp.png", "Scenario 2b (S2b, No QoS): Bulk TCP Throughput (5 seeds, 95% CI)"),
+        ("s3", "fig_s3_tcp.png", "Scenario 3 (S3): Background Bulk TCP Throughput (5 seeds, 95% CI)"),
+        ("s4", "fig_s4_tcp.png", "Scenario 4 (S4): Home Bulk TCP Throughput (5 seeds, 95% CI)"),
+    ]
+    for sc, fname, title in specs:
+        algos = [a for a in ALGO_ORDER if (sc, a) in primary]
+        if not algos:
+            continue
+        fig, ax = plt.subplots(figsize=(7.2, 4.4))
+        x = np.arange(len(algos))
+        labels = [ALGO_STYLE[a][0] for a in algos]
+        means = [float(np.mean([r["tcp"]["total_mbps"] for r in primary[(sc, a)]])) for a in algos]
+        errs = [ci95([r["tcp"]["total_mbps"] for r in primary[(sc, a)]]) for a in algos]
+        bars = ax.bar(x, means, yerr=errs, color="#1f77b4", alpha=0.88, capsize=3.5)
+        ymax = max((m + e for m, e in zip(means, errs)), default=1.0)
+        ax.set_ylim(0, ymax * 1.18)
+        for b, e in zip(bars, errs):
+            h = b.get_height()
+            ax.text(b.get_x() + b.get_width() / 2, h + e + ymax * 0.02, f"{h:.1f}", ha="center", va="bottom", fontsize=9)
+        ax.set_title(title, fontweight="bold")
+        ax.set_ylabel("TCP Throughput (Mbps)")
+        ax.set_xticks(x, labels, rotation=22, ha="right")
+        ax.grid(True, axis="y", linestyle=":", alpha=0.6)
+        fig.tight_layout()
+        fig.savefig(out_dir / fname, dpi=200)
+        plt.close(fig)
+        print(f"[plot_realistic] Saved {out_dir / fname}")
+
+
 def write_table2(primary: dict[tuple[str, str], list[dict]], out_dir: Path) -> None:
     lines = [
         "# Table 2: Phase 2 Realistic Scenarios Comprehensive QoE Summary (mean ± std)",
@@ -589,6 +621,7 @@ def main() -> None:
     plot_fig6_s2_cdf(runs_by_path, args.output_dir)
     plot_fig7_s3_handoff(runs_by_path, args.output_dir)
     plot_fig8_s4_obss(primary, args.output_dir)
+    plot_per_scenario_tcp(primary, args.output_dir)
 
 
 if __name__ == "__main__":
