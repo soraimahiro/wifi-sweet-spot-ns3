@@ -1,0 +1,90 @@
+{
+  "git_commit": "ccab8ddf0c59fb175698535f393baab61a91f543",
+  "scenario": "s3",
+  "algo": "four-delay",
+  "rng_run": 5,
+  "control_stas": true,
+  "reset_on_handoff": true,
+  "sim_time_s": 120.0000,
+  "warmup_s": 5.0000,
+  "tx_power_dbm": 8.5000,
+  "handoff_count": 6,
+  "tcp": {
+    "total_mbps": 106.6308,
+    "down_mbps": 59.0139,
+    "up_mbps": 47.6170,
+    "neighbor_mbps": 0.0000
+  },
+  "ampdu": {
+    "scope": "active_voip_ap",
+    "samples": 462,
+    "mean_bytes": 36840.1948,
+    "oscillation_bytes": 2772.2343,
+    "min_ratio_pct": 0.0000
+  },
+  "chunks_4k": {
+    "total": 0,
+    "on_time": 0,
+    "rebuffer_free_pct": 0.0000,
+    "mean_duration_s": 0.0000
+  },
+  "udp_aggregates": {
+    "voip_all": {
+      "rx_packets": 10921,
+      "expected_packets": 11501,
+      "loss_rate_pct": 5.0430,
+      "mean_delay_ms": 4.2992,
+      "p95_delay_ms": 8.2666,
+      "p99_delay_ms": 13.1501,
+      "jitter_ms": 2.5568,
+      "over_4ms_pct": 33.4859,
+      "over_30ms_pct": 0.3022
+    },
+    "voip_down_all": {
+      "rx_packets": 5471,
+      "expected_packets": 5751,
+      "loss_rate_pct": 4.8687,
+      "mean_delay_ms": 4.4259,
+      "p95_delay_ms": 7.6496,
+      "p99_delay_ms": 11.6371,
+      "jitter_ms": 2.3014,
+      "over_4ms_pct": 32.0600,
+      "over_30ms_pct": 0.4570
+    },
+    "voip_up_all": {
+      "rx_packets": 5450,
+      "expected_packets": 5750,
+      "loss_rate_pct": 5.2174,
+      "mean_delay_ms": 4.1720,
+      "p95_delay_ms": 8.9635,
+      "p99_delay_ms": 13.8898,
+      "jitter_ms": 2.8133,
+      "over_4ms_pct": 34.9174,
+      "over_30ms_pct": 0.1468
+    }
+  },
+  "udp_flows": {
+    "roam_voip_down": {
+      "rx_packets": 5471,
+      "expected_packets": 5751,
+      "loss_rate_pct": 4.8687,
+      "mean_delay_ms": 4.4259,
+      "p95_delay_ms": 7.6496,
+      "p99_delay_ms": 11.6371,
+      "jitter_ms": 2.3014,
+      "over_4ms_pct": 32.0600,
+      "over_30ms_pct": 0.4570
+    },
+    "roam_voip_up": {
+      "rx_packets": 5450,
+      "expected_packets": 5750,
+      "loss_rate_pct": 5.2174,
+      "mean_delay_ms": 4.1720,
+      "p95_delay_ms": 8.9635,
+      "p99_delay_ms": 13.8898,
+      "jitter_ms": 2.8133,
+      "over_4ms_pct": 34.9174,
+      "over_30ms_pct": 0.1468
+    }
+  }
+}
