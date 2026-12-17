@@ -1,4 +1,6 @@
-# VAAA team study
+# Original VAAA team study · 715 planned cases
+
+For AP-only jitter experiments see [the extension](extension.md). To recover or verify the original returns, use the original simulator checkout at ccab8dd with its existing runtime and outputs. This branch changes simulator sources.
 
 [繁體中文操作指南](TEAM_GUIDE.md) · [Algorithm and pilot results](vaaa.md)
 
