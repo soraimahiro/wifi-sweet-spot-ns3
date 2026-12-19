@@ -4,6 +4,8 @@
 
 ## Choose the comparison
 
+Start with the [complete five-method comparison](five-method/README.md) for both refined Window variants, VAAA, Practical and Four-Delay. The 650 runs include the three-method subsets below.
+
 | Research question | Evidence |
 |---|---|
 | How do the four VAAA methods compare with one another and Four-Delay? | [Five-method means](core-c10c8b657524/summary.csv) · 525 original AP-only cases, before the silence refinement |
@@ -11,7 +13,7 @@
 | How does voice protection change with load? | [Focused B results](refined-20545bf132e6/B-focused/README.md) · 75 runs, 900 flow records, five loads |
 | What changed when silence detection started waiting for five observations? | [Window Practical before and after](refined-20545bf132e6/guard-effect.csv) · 105 matched pairs |
 
-**Release history matters.** The [original AP-only release](https://github.com/soraimahiro/wifi-sweet-spot-ns3/commit/ebae4d4) used fingerprint `c10c8b657524`. The [refinement](https://github.com/soraimahiro/wifi-sweet-spot-ns3/commit/fdfa913) changed both Window controllers, with fingerprint `20545bf132e6`. For the core comparison, only Window Practical was rerun at full duration. The refined core table combines 105 new cases with 210 existing controls whose release IDs are retained in runs.csv. Those controls also appear in the original study. Do not count them twice or label the earlier ideal Window results as refined.
+**Release history matters.** The [original AP-only release](https://github.com/soraimahiro/wifi-sweet-spot-ns3/commit/ebae4d4) used fingerprint `c10c8b657524`. The [refinement](https://github.com/soraimahiro/wifi-sweet-spot-ns3/commit/fdfa913) changed both Window controllers, with fingerprint `20545bf132e6`. The initial three-method comparison reran Window Practical. The five-method comparison also reran ideal Window at full duration. The refined core table combines 105 new cases with 210 existing controls whose release IDs are retained in runs.csv. Those controls also appear in the original study. Do not count them twice or label the earlier ideal Window results as refined.
 
 ## How the four variants handle jitter
 
@@ -69,4 +71,4 @@ The tracked CSVs contain derived metrics. Raw member ZIPs and packet traces rema
 
 ## Separate data
 
-The [earlier 715-case design](../docs/vaaa-study.md) has [451 verified cases](../docs/original-batch-means.csv), including 176 of 440 B cases. S-scenario lateness in that table uses received packets only. The [development pilots](../docs/extension-pilots.csv) have shorter durations. Neither is pooled into the tables above. The [focused B study](refined-20545bf132e6/B-focused/README.md) completed all 75 planned cases on the refined release. The broader 275-case B design remains incomplete.
+The [earlier 715-case design](../docs/vaaa-study.md) has [451 verified cases](../docs/original-batch-means.csv), including 176 of 440 B cases. S-scenario lateness in that table uses received packets only. The [development pilots](../docs/extension-pilots.csv) have shorter durations. Neither is pooled into the tables above. The [focused B study](refined-20545bf132e6/B-focused/README.md) completed all 75 planned cases on the refined release. The five-method table covers 125 of the broader 275 B cases.

@@ -79,8 +79,12 @@ The old check rejected both cases. A radio scoring voice predictions may have no
 
 Release `20545bf132e6` replaces the reset rule in both Window methods under their existing names. A short gap between adjacent AP receptions can underestimate the period and cause repeated false resets. Silence detection now waits until the four-sample smoothing stage has ended. The predictor can miss a real pause during those first four observations.
 
-The full-duration comparison used 105 refined Window Practical runs paired with the previous core at RngRun 6–10. The A mean 4 ms miss rate, including missing packets, fell from 74.29% to 23.30% versus the earlier Window Practical. All 20 S2a outcomes were unchanged. Only the practical variant received a full-duration rerun. The archived core remains identified by `c10c8b657524`.
+The full-duration comparison used 105 refined Window Practical runs paired with the previous core at RngRun 6–10. The A mean 4 ms miss rate, including missing packets, fell from 74.29% to 23.30% versus the earlier Window Practical. All 20 S2a outcomes were unchanged. Only the practical variant received a full-duration rerun at that stage. The archived core remains identified by `c10c8b657524`.
 
 ## Focused Experiment B · 16 December 2026
 
 All 75 cases of the [five-load comparison](../results/refined-20545bf132e6/B-focused/README.md) passed collection on release `20545bf132e6`. Each load has five matched runs of VAAA Practical, VAAA Window Practical and Four-Delay. The 10 practical cases used for timing on RngRun 6 are counted once. The ideal B4 timing runs remain separate. This experiment does not complete the earlier B matrices.
+
+## Five-method completion · 19 December 2026
+
+The [combined comparison](../results/five-method/README.md) adds 105 full-duration ideal Window core runs and 48 ideal B runs. Both ideal B4 timing runs passed the same checks and count once. All 650 cases passed collection, including traffic matching within each of 130 groups. The original three-method B scope remains unchanged.

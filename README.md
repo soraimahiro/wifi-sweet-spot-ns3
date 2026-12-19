@@ -33,12 +33,12 @@ With jitter, Window reduced misses from 25.86% to 3.27% with ideal information a
 
 ### Experiment B · Network load
 
-[All 75 focused cases](results/refined-20545bf132e6/B-focused/README.md) are complete. Window Practical had the lowest mean 4 ms miss rate at each of the five loads. At B20 it missed 33.27% of deadlines at 298.75 Mbps, compared with 36.13% at 330.12 Mbps for Practical and 36.03% at 263.36 Mbps for Four-Delay.
+Window Practical had the lowest mean 4 ms miss rate at each load in the [three-method comparison](results/refined-20545bf132e6/B-focused/README.md). In the [five-method comparison](results/five-method/README.md), both ideal methods achieved 31.59% at B20. At B20 it missed 33.27% of deadlines at 298.75 Mbps, compared with 36.13% at 330.12 Mbps for Practical and 36.03% at 263.36 Mbps for Four-Delay.
 
 ## Start here
 
 - **Understand the methods** with the [timing example and information boundaries](docs/vaaa-family.md).
-- **Compare all four VAAA variants** in the [original five-method core](results/core-c10c8b657524/summary.csv). The [refined comparison](results/refined-20545bf132e6/summary.csv) covers Window Practical and two controls. Only Window Practical was rerun for that core comparison after the silence change.
+- **Compare all four VAAA variants and Four-Delay** in the [five-method comparison](results/five-method/README.md). Both refined Window methods are covered across 525 core cases and 125 B cases.
 - **Preview the focused load study** from the ns-3.48 root with `python3 scratch/wifi-sweet-spot/tools/extension.py 1 --scope B-focused`. This prints 15 cases for member 1. [Setup and collection](docs/extension.md) cover the patched runtime and all five members.
 
 ## Earlier work
