@@ -26,7 +26,7 @@ Wi-Fi A-MPDU frame aggregation improves bulk TCP throughput by packing multiple 
    - `s2a` / `s2b` (Single-Device Multitasking): Isolates EDCA QoS (`AC_VO` vs. unmarked shared `FIFO` bufferbloat).
    - `s3` (Office Corridor Roaming): Dual-AP handoff across non-overlapping channels (Ch 36 / Ch 149) with L2 bridge.
    - `s4` (Co-Channel OBSS): Uncontrolled neighbor AP sharing Ch 36.
-3. **Phase 3 — Practical Extensions (`tools/extension.py`)**: Tests strict **AP-only control (`controlStas=0`)**, talk-spurt voice with ±0/±1/±3 ms release jitter (`RngRun = 6–10`), the five-observation silence guard (`20545bf132e6`), and a 75-run AP-only Experiment B load sweep (`B-focused`).
+3. **Phase 3 — Practical Extensions (`tools/extension.py`, `tools/five_methods.py`)**: Tests strict **AP-only control (`controlStas=0`)** across all five methods (650 runs: 525 core + 125 Experiment B `B4`–`B20`), including talk-spurt voice with ±0/±1/±3 ms release jitter (`RngRun = 6–10`) and the five-observation silence guard (`20545bf132e6`).
 
 ## Key Findings
 

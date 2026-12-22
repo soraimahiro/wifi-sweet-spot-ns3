@@ -277,13 +277,22 @@ def run_exp2(exp2_dir: Path, b_focused_csv: Path | None, output_dir: Path) -> No
     ax_thr.grid(True, linestyle=":", alpha=0.6)
     ax_thr.legend(fontsize=8)
 
-    # Bottom row: Phase 3 Focused B (AP-only, patched ns-3.48, 5 seeds)
+    # Bottom row: Phase 3 AP-only Experiment B (patched ns-3.48, 5 seeds)
     if has_b and b_focused_csv is not None:
         b_groups = load_ext_rows(b_focused_csv)
         loads = [4, 8, 12, 16, 20]
         ax_miss, ax_btcp = axes[1, 0], axes[1, 1]
-        for m in ["four-delay", "vaaa-practical", "vaaa-window-practical"]:
+        has_ideal = any(b_groups.get((f"B{n}", -1, "vaaa"), []) for n in loads)
+        b_methods = (["vaaa-window"] if has_ideal else []) + [
+            "four-delay",
+            "vaaa-practical",
+            "vaaa-window-practical",
+        ]
+        for m in b_methods:
             label, color, marker, ls = EXT_METHOD_STYLE[m]
+            if m == "vaaa-window" and has_ideal:
+                label = "VAAA / VAAA-Window (Ideal)"
+                ls = "--"
             miss_m, miss_e, tcp_m, tcp_e = [], [], [], []
             for n in loads:
                 rs = b_groups.get((f"B{n}", -1, m), [])
@@ -296,7 +305,7 @@ def run_exp2(exp2_dir: Path, b_focused_csv: Path | None, output_dir: Path) -> No
             ax_miss.errorbar(loads, miss_m, yerr=miss_e, label=label, color=color, marker=marker, linestyle=ls, linewidth=2.0, markersize=7, capsize=3)
             ax_btcp.errorbar(loads, tcp_m, yerr=tcp_e, label=label, color=color, marker=marker, linestyle=ls, linewidth=2.0, markersize=7, capsize=3)
 
-        ax_miss.set_title("(c) Phase 3 AP-Only Focused B: VoIP 4 ms Miss Rate (5 seeds, patched ns-3.48)")
+        ax_miss.set_title("(c) Phase 3 AP-Only Exp B: VoIP 4 ms Miss Rate (5 seeds)")
         ax_miss.set_xlabel("Concurrent Users per Traffic Type (N)")
         ax_miss.set_ylabel("VoIP Miss Rate (>4 ms + Loss, %)")
         ax_miss.set_xticks(loads)
@@ -304,7 +313,7 @@ def run_exp2(exp2_dir: Path, b_focused_csv: Path | None, output_dir: Path) -> No
         ax_miss.grid(True, linestyle=":", alpha=0.6)
         ax_miss.legend(fontsize=8)
 
-        ax_btcp.set_title("(d) Phase 3 AP-Only Focused B: Aggregate TCP Throughput")
+        ax_btcp.set_title("(d) Phase 3 AP-Only Exp B: Aggregate TCP Throughput")
         ax_btcp.set_xlabel("Concurrent Users per Traffic Type (N)")
         ax_btcp.set_ylabel("Total TCP Throughput (Mbps)")
         ax_btcp.set_xticks(loads)
@@ -1023,9 +1032,9 @@ def main() -> None:
     p_e1.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
     p_e1.add_argument("--seed", type=int, default=2)
 
-    p_e2 = sub.add_parser("exp2", help="Plot Fig. 2 (2x2: Phase 1 Exp B + Phase 3 Focused B)")
+    p_e2 = sub.add_parser("exp2", help="Plot Fig. 2 (2x2: Phase 1 Exp B + Phase 3 AP-only Exp B)")
     p_e2.add_argument("--input-dir", type=Path, default=DEFAULT_RESULTS / "exp2")
-    p_e2.add_argument("--b-focused-csv", type=Path, default=DEFAULT_RESULTS / "refined-20545bf132e6/B-focused/runs.csv")
+    p_e2.add_argument("--b-focused-csv", type=Path, default=DEFAULT_RESULTS / "five-method/runs.csv")
     p_e2.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
 
     p_r = sub.add_parser("realistic", help="Plot Fig. 3-8 + standalone TCP charts")
@@ -1034,17 +1043,21 @@ def main() -> None:
     p_r.add_argument("--write-table", action="store_true")
 
     p_x = sub.add_parser("extension", help="Plot Fig. 9-10 (AP-only jitter & overview)")
-    p_x.add_argument("--core-csv", type=Path, default=DEFAULT_RESULTS / "core-c10c8b657524/core-runs.csv")
-    p_x.add_argument("--refined-csv", type=Path, default=DEFAULT_RESULTS / "refined-20545bf132e6/runs.csv")
+    p_x.add_argument("--core-csv", type=Path, default=DEFAULT_RESULTS / "five-method/runs.csv")
+    p_x.add_argument("--refined-csv", type=Path, default=None)
     p_x.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
 
     args = parser.parse_args()
     if args.cmd == "all":
         res = args.results_dir
+        five_csv = res / "five-method/runs.csv"
         run_exp1(res / "exp1", args.output_dir)
-        run_exp2(res / "exp2", res / "refined-20545bf132e6/B-focused/runs.csv", args.output_dir)
+        run_exp2(res / "exp2", five_csv if five_csv.exists() else res / "refined-20545bf132e6/B-focused/runs.csv", args.output_dir)
         run_realistic(res / "realistic", args.output_dir)
-        run_extension(res / "core-c10c8b657524/core-runs.csv", res / "refined-20545bf132e6/runs.csv", args.output_dir)
+        if five_csv.exists():
+            run_extension(five_csv, None, args.output_dir)
+        else:
+            run_extension(res / "core-c10c8b657524/core-runs.csv", res / "refined-20545bf132e6/runs.csv", args.output_dir)
     elif args.cmd == "exp1":
         run_exp1(args.input_dir, args.output_dir, seed=args.seed)
     elif args.cmd == "exp2":

@@ -24,7 +24,7 @@ For detailed controller rules and mathematical definitions, see [algorithm.md](a
 
 ## 2. Simulation Environment and Control Variables
 
-- **Runtime**: All experiments run on ns-3.48 (`optimized`). Phase 1 Experiment A, Phase 2 (`s1`–`s4`, 275 core runs across 8 algorithms), and Phase 3 (525 original + 315 refined core + 75 focused B runs) use ns-3.48 patched with [runtime/ns-3.48.patch](../runtime/ns-3.48.patch). Phase 1 Experiment B (73 runs) uses unpatched ns-3.48.
+- **Runtime**: All experiments run on ns-3.48 (`optimized`). Phase 1 Experiment A, Phase 2 (`s1`–`s4`, 275 core runs across 8 algorithms), and Phase 3 (650 five-method AP-only runs: 525 core + 125 Experiment B) use ns-3.48 patched with [runtime/ns-3.48.patch](../runtime/ns-3.48.patch). Phase 1 Experiment B (73 runs) uses unpatched ns-3.48.
 - **Phase 2 Unified Radio & Network Controls**:
   - PHY/MAC: IEEE 802.11ac, 5 GHz, 20 MHz, 1 spatial stream, `SpectrumWifiPhy`, `LogDistance` ($\gamma = 3.0$), `IdealWifiManager`. Transmit power is `16 dBm` by default; `s3` is calibrated to `8.5 dBm` with `RxSensitivity = -84 dBm`.
   - Transport & Queues: `TcpCubic` (MSS 1448 B), wired backbone `1 Gbps / 1 ms` (`s3` traverses a 10 Gbps CSMA bridge before the 1 Gbps / 1 ms link), `WifiMacQueue` fixed at `500p / 500ms`, and `0–20 ms` random start offset per UDP flow.
@@ -215,9 +215,9 @@ Phase 2 assumed bidirectional AP+STA control and perfectly regular 20 ms continu
 1. **Irregular speech**: Talk spurts (160 B UDP, 13–80 nominal frames per spurt, 60–650 ms silence) with uniform per-packet release offsets of ±0 ms, ±1 ms, and ±3 ms (yielding inter-packet gaps of 14–26 ms at ±3 ms).
 2. **No remote oracle**: AP-local passive sensing (`VAAA-Practical` and `VAAA-Window-Practical`).
 
-Two releases are tracked separately in [results/README.md](../results/README.md):
-- **`c10c8b657524` (525 runs)**: Original 5-method AP-only comparison (`Four-Delay`, `VAAA`, `VAAA-Window`, `VAAA-Practical`, `VAAA-Window-Practical`).
-- **`20545bf132e6` (315 core + 75 B-focused runs)**: Adds the five-observation silence guard to `ArrivalWindow`. In the core matrix, `VAAA-Window-Practical` was rerun across all 105 cases and paired against the 210 existing `VAAA-Practical` and `Four-Delay` controls.
+All 650 matched AP-only runs (525 core + 125 Experiment B) are unified in [results/five-method/](../results/README.md):
+- **`c10c8b657524` (315 core runs)**: Unchanged core methods (`VAAA`, `VAAA-Practical`, `Four-Delay`).
+- **`20545bf132e6` (210 core + 125 Experiment B runs)**: Adds the five-observation silence guard to `ArrivalWindow`. Both `VAAA-Window` and `VAAA-Window-Practical` were rerun across all 105 core cases (0 of 105 ideal `VAAA-Window` cases changed in any collected metric), and all five methods completed all 125 Experiment B cases (`B4`–`B20`).
 
 ![Phase 3 Extension Setup](figures/slides/setup_extension_en.svg)
 
@@ -249,23 +249,23 @@ Fig. 10 summarizes all six scenarios under AP-only control (Continuous vs. Talk 
 | `s3` | Cont. / ±3 ms | 42.80 / 37.66 (106.17 / 107.17) | 32.89 / 37.24 (108.60 / 109.02) | 37.38 / 41.53 (107.96 / 109.25) | 35.98 / 35.50 (107.18 / 108.15) |
 | `s4` | Cont. / ±3 ms | 50.09 / 48.71 (1.68 / 1.26) | 50.14 / 50.32 (7.41 / 7.26) | 50.20 / 49.92 (4.67 / 6.13) | 50.38 / 50.01 (4.68 / 3.55) |
 
-*\*\*`VAAA-Window` values come from release `c10c8b657524` (ideal reference, not rerun at full duration after the guard refinement); the other three columns reflect the matched 315-run refined comparison (`20545bf132e6`).*
+*\*Both `VAAA-Window` and `VAAA-Window-Practical` use the refined `20545bf132e6` release (all 105 ideal `VAAA-Window` core cases were identical before and after the silence guard); all rows come from the unified 650-run table in [results/five-method/summary.csv](../results/five-method/summary.csv).*
 
-### 9.2 Focused Experiment B Load Sweep (16 APs, AP-Only, 75 Verified Cases)
+### 9.2 Five-Method AP-Only Experiment B Load Sweep (16 APs, 125 Verified Cases)
 
-- **Goal**: Evaluate how AP-only practical VAAA controllers scale under increasing multi-user load across 16 APs without voice priority.
-- **Setup & Metrics**: 16 APs, 60 s continuous traffic without QoS priority, $N \in \{4, 8, 12, 16, 20\}$ mobile voice uplinks and $N$ TCP downloads, `RngRun = 6–10` (75 matched cases, 900 flow records, release `20545bf132e6`). Fig. 2(c)–(d) above plots mean 4 ms miss rate and aggregate TCP throughput with 95% CI alongside the Phase 1 baseline.
-- **Expected Outcome**: Miss rates should increase with load for all methods; `VAAA-Window-Practical` should achieve lower miss rates than `VAAA-Practical` and `Four-Delay`, trading some TCP throughput at higher loads.
+- **Goal**: Evaluate how all five AP-only controllers (both ideal and practical VAAA variants plus `Four-Delay`) scale under increasing multi-user load across 16 APs without voice priority.
+- **Setup & Metrics**: 16 APs, 60 s continuous traffic without QoS priority, $N \in \{4, 8, 12, 16, 20\}$ mobile voice uplinks and $N$ TCP downloads, `RngRun = 6–10` (125 matched cases across all five methods, release `20545bf132e6`). Fig. 2(c)–(d) above plots mean 4 ms miss rate and aggregate TCP throughput with 95% CI alongside the Phase 1 baseline.
+- **Expected Outcome**: Ideal-information `VAAA` and `VAAA-Window` should form the lower miss-rate bound; among AP-local practical methods, `VAAA-Window-Practical` should achieve lower miss rates than `VAAA-Practical` and `Four-Delay`, trading some TCP throughput at higher loads.
 
-In Fig. 2(c)–(d), `VAAA-Window-Practical (Refined)` achieves the lowest mean 4 ms miss rate at all five loads (10.94% at B4 to 33.27% at B20) and consistently outperforms `Four-Delay` on aggregate TCP throughput (+6.0 Mbps at B4 to +35.4 Mbps at B20). Compared with `VAAA-Practical`, `VAAA-Window-Practical` reduces miss rate by 1.4–2.9 percentage points from B8 to B20, while giving up TCP throughput (298.75 vs. 330.12 Mbps at B20). Notably, at B20 `VAAA-Window-Practical` shows a higher missing-packet component (11.96% vs. 8.96% for `VAAA-Practical`) even as its combined late-or-missing rate is lower, and `Four-Delay` maintains lower received-packet P95 across loads (36.94 ms vs. 60.02 ms at B20).
+In Fig. 2(c)–(d), ideal `VAAA` and `VAAA-Window` produce identical results on continuous voice without jitter and set the overall lower miss-rate bound (10.01% at B4 to 31.59% at B20, with 121.97–324.25 Mbps TCP). Among AP-local practical controllers, `VAAA-Window-Practical (Refined)` achieves the lowest mean 4 ms miss rate at all five loads (10.94% to 33.27%—within 0.9–3.7 percentage points of the ideal bound) and consistently outperforms `Four-Delay` on aggregate TCP throughput (+6.0 Mbps at B4 to +35.4 Mbps at B20). Compared with `VAAA-Practical`, `VAAA-Window-Practical` cuts miss rate by 1.4–2.9 percentage points from B8 to B20 while trading TCP throughput (298.75 vs. 330.12 Mbps at B20). Notably, at B20 `VAAA-Window-Practical` has a higher missing-packet share (11.96% vs. 8.96% for `VAAA-Practical`) even as its combined late-or-missing rate is lower, and `Four-Delay` maintains lower received-packet P95 across loads (36.94 ms vs. 60.02 ms at B20).
 
-| Load | VAAA-Window-Practical (Miss% / Mbps) | VAAA-Practical (Miss% / Mbps) | Four-Delay (Miss% / Mbps) |
-| --- | ---: | ---: | ---: |
-| B4 | 10.94% / 121.02 | 11.16% / 120.04 | 12.63% / 115.00 |
-| B8 | 21.42% / 171.48 | 22.84% / 174.60 | 21.93% / 162.27 |
-| B12 | 18.42% / 240.14 | 19.97% / 249.49 | 20.39% / 231.27 |
-| B16 | 28.52% / 269.89 | 30.96% / 288.67 | 31.09% / 235.38 |
-| B20 | 33.27% / 298.75 | 36.13% / 330.12 | 36.03% / 263.36 |
+| Load | VAAA / VAAA-Window (Ideal) | VAAA-Window-Practical | VAAA-Practical | Four-Delay |
+| --- | ---: | ---: | ---: | ---: |
+| B4 | 10.01% / 121.97 | 10.94% / 121.02 | 11.16% / 120.04 | 12.63% / 115.00 |
+| B8 | 18.80% / 173.27 | 21.42% / 171.48 | 22.84% / 174.60 | 21.93% / 162.27 |
+| B12 | 15.30% / 252.27 | 18.42% / 240.14 | 19.97% / 249.49 | 20.39% / 231.27 |
+| B16 | 24.77% / 290.46 | 28.52% / 269.89 | 30.96% / 288.67 | 31.09% / 235.38 |
+| B20 | 31.59% / 324.25 | 33.27% / 298.75 | 36.13% / 330.12 | 36.03% / 263.36 |
 
 **Takeaway**: Across both single-AP jitter tests and 16-AP multi-user scaling under AP-only control, `VAAA-Window-Practical (Refined)` provides the strongest overall deadline protection among practical methods while preserving substantial throughput gains over `Four-Delay`, at a moderate throughput trade-off relative to `VAAA-Practical`.
 

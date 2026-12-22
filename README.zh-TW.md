@@ -26,7 +26,7 @@ Wi-Fi A-MPDU 訊框聚合把多個小封包打包一次傳送，可大幅提升�
    - `s2a` / `s2b`（單裝置多工）：嚴格隔離 Wi-Fi EDCA QoS（`AC_VO` 優先權 vs. 無 QoS 共用 `FIFO` 觸發 Bufferbloat）。
    - `s3`（辦公室走廊漫遊）：雙 AP 非重疊頻道（Ch 36 / Ch 149）經 L2 Bridge 漫遊換手。
    - `s4`（公寓鄰居同頻 OBSS）：鄰居不受控 AP 共用 Ch 36 搶佔通道。
-3. **階段三：實務部署延伸（`tools/extension.py`）**：在嚴格 **只控 AP（`controlStas=0`）** 條件下，使用 `RngRun = 6–10` 測試含說話／靜音停頓與 ±0/±1/±3 ms 抖動的語音模型、五次觀測靜音防誤判修正（`20545bf132e6`），以及 75 筆 16-AP 精簡版實驗 B 負載擴展（`B-focused`）。
+3. **階段三：實務部署延伸（`tools/extension.py`、`tools/five_methods.py`）**：在嚴格 **只控 AP（`controlStas=0`）** 條件下完成五種方法共 650 筆對照（525 筆核心 + 125 筆 16-AP 實驗 B `B4`–`B20`），涵蓋含說話／靜音停頓與 ±0/±1/±3 ms 抖動的語音模型（`RngRun = 6–10`）與五次觀測靜音防誤判修正（`20545bf132e6`）。
 
 ## 核心結論摘要
 

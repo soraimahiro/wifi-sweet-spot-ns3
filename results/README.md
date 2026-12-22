@@ -11,15 +11,16 @@ This directory contains **curated datasets exported from ns-3 simulation outputs
 | `exp1/` | Phase 1 Exp A (Fig. 1) | Direct ns-3 outputs (`run_paper_KPIs.txt`, `run_average.txt`) for seed 2 across the 6 primary policies (`noagg`, `always`, `m1`, `m2`, `four-delay`, `vaaa`) on patched ns-3.48 |
 | `exp2/` | Phase 1 Exp B (Fig. 2 top row) | Direct ns-3 outputs (`*_average.txt`) for 5 presets (`N = 4..20`, 3 seeds) on unpatched ns-3.48 |
 | `realistic/` | Phase 2 S1–S4 (Fig. 3–8, `fig_s*_tcp.png`) | Direct ns-3 outputs: all 235 `*_summary.json` and 45 `*_handoffs.csv` (`RngRun = 1–5`, patched ns-3.48), plus 96 VoIP-filtered gzipped `*_packets.csv.gz` traces (keeping only VoIP rows for `s1` seed 1, `s2a`, `s2b`, and `s3` `reset=1`) |
-| `core-c10c8b657524/` | Phase 3 AP-only & Jitter (Fig. 9–10) | Aggregated by `tools/extension.py` from 525 AP-only runs (`RngRun = 6–10`, release `c10c8b657524`): [core-runs.csv](core-c10c8b657524/core-runs.csv) and [summary.csv](core-c10c8b657524/summary.csv) |
-| `refined-20545bf132e6/` | Phase 3 Refined Core & Focused B (Fig. 2 bottom row, Fig. 9–10) | Aggregated by `tools/extension.py` after the five-observation silence guard (`20545bf132e6`): 315 paired core runs ([runs.csv](refined-20545bf132e6/runs.csv), [flows.csv](refined-20545bf132e6/flows.csv), [summary.csv](refined-20545bf132e6/summary.csv), [paired.csv](refined-20545bf132e6/paired.csv), [guard-effect.csv](refined-20545bf132e6/guard-effect.csv)) and 75 `B-focused` runs ([B-focused/runs.csv](refined-20545bf132e6/B-focused/runs.csv), [B-focused/flows.csv](refined-20545bf132e6/B-focused/flows.csv), [B-focused/summary.csv](refined-20545bf132e6/B-focused/summary.csv), [B-focused/paired.csv](refined-20545bf132e6/B-focused/paired.csv), [B-focused/timing.csv](refined-20545bf132e6/B-focused/timing.csv)) |
+| `five-method/` | Phase 3 Complete 5-Method AP-Only (Fig. 2 bottom row, Fig. 9–10) | Unified 650-run AP-only comparison (525 core + 125 Experiment B across all five methods, built by `tools/five_methods.py`): [runs.csv](five-method/runs.csv), [summary.csv](five-method/summary.csv) (130 means), and [flows.csv](five-method/flows.csv) (2,925 flow records) |
+| `core-c10c8b657524/` | Phase 3 Archive (pre-guard) | Original 525 AP-only runs (`RngRun = 6–10`, release `c10c8b657524`): [core-runs.csv](core-c10c8b657524/core-runs.csv) and [summary.csv](core-c10c8b657524/summary.csv) |
+| `refined-20545bf132e6/` | Phase 3 Paired Diagnostics & Focused B Subset | Guard before/after and paired tables (`20545bf132e6`): 315 core runs ([runs.csv](refined-20545bf132e6/runs.csv), [flows.csv](refined-20545bf132e6/flows.csv), [summary.csv](refined-20545bf132e6/summary.csv), [paired.csv](refined-20545bf132e6/paired.csv), [guard-effect.csv](refined-20545bf132e6/guard-effect.csv)) and 75-run `B-focused` 3-method subset ([B-focused/runs.csv](refined-20545bf132e6/B-focused/runs.csv), [B-focused/flows.csv](refined-20545bf132e6/B-focused/flows.csv), [B-focused/summary.csv](refined-20545bf132e6/B-focused/summary.csv), [B-focused/paired.csv](refined-20545bf132e6/B-focused/paired.csv), [B-focused/timing.csv](refined-20545bf132e6/B-focused/timing.csv)) |
 
 All plotting subcommands in `plot.py` accept custom input paths so anyone running ns-3 locally can point `plot.py` directly at `out/wifi-sweet-spot/...` (which uses uncompressed `*_packets.csv`) and produce identical plots.
 
 ## Phase 3 Release Provenance
 
 - **Original AP-only release (`c10c8b657524`, commit `ebae4d4`)**: Introduced `VAAA-Window`, `VAAA-Practical`, `VAAA-Window-Practical`, and the talk-spurt jitter generator.
-- **Refined release (`20545bf132e6`, commit `fdfa913`)**: Added the `n >= 5` five-observation silence guard to `ArrivalWindow` (`lib/arrival-window.h`). For the core comparison, only `VAAA-Window-Practical` was rerun at full duration (105 cases) and paired against the 210 existing `VAAA-Practical` and `Four-Delay` controls whose original release IDs are preserved in `runs.csv`. Do not double-count controls across the two directories or label earlier ideal `VAAA-Window` rows as refined.
+- **Refined release (`20545bf132e6`, commit `fdfa913`)**: Added the `n >= 5` five-observation silence guard to `ArrivalWindow` (`lib/arrival-window.h`). Both `VAAA-Window` and `VAAA-Window-Practical` were rerun across all 105 core cases (0 of 105 ideal `VAAA-Window` cases changed in any collected metric), and all five methods completed all 125 Experiment B cases (`B4`–`B20`). The unified 650-run table lives in [five-method/runs.csv](five-method/runs.csv) (315 unchanged core runs from `c10c8b657524` + 210 refined Window core runs + 125 Experiment B runs from `20545bf132e6`); `core-c10c8b657524/` and `refined-20545bf132e6/` overlap with it—count each case once.
 
 ## Phase 3 Summary Tables
 
@@ -62,17 +63,17 @@ Each cell reports `miss_pct / TCP Mbps` (equal average across `RngRun = 6–10`,
 | S4 | Spurts, ±1 ms (`1000`) | 49.17 / 3.56 | 49.05 / 6.53 | 48.28 / 1.05 |
 | S4 | Spurts, ±3 ms (`3000`) | 50.01 / 3.55 | 49.92 / 6.13 | 48.71 / 1.26 |
 
-### 3. Focused Experiment B Load Sweep (`refined-20545bf132e6/B-focused/summary.csv`)
+### 3. Five-Method Experiment B Load Sweep (`five-method/summary.csv`)
 
-16 APs, AP-only control, 60 s continuous traffic without voice priority, `RngRun = 6–10` (all 75 runs on release `20545bf132e6`). Each cell reports `miss_pct / aggregate TCP Mbps`.
+16 APs, AP-only control, 60 s continuous traffic without voice priority, `RngRun = 6–10` (all 125 runs on release `20545bf132e6`). Each cell reports `miss_pct / aggregate TCP Mbps`.
 
-| Load | VAAA-Window-Practical | VAAA-Practical | Four-Delay |
-| --- | ---: | ---: | ---: |
-| B4 | 10.94% / 121.02 | 11.16% / 120.04 | 12.63% / 115.00 |
-| B8 | 21.42% / 171.48 | 22.84% / 174.60 | 21.93% / 162.27 |
-| B12 | 18.42% / 240.14 | 19.97% / 249.49 | 20.39% / 231.27 |
-| B16 | 28.52% / 269.89 | 30.96% / 288.67 | 31.09% / 235.38 |
-| B20 | 33.27% / 298.75 | 36.13% / 330.12 | 36.03% / 263.36 |
+| Load | VAAA | VAAA-Window | VAAA-Window-Practical | VAAA-Practical | Four-Delay |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| B4 | 10.01% / 121.97 | 10.01% / 121.97 | 10.94% / 121.02 | 11.16% / 120.04 | 12.63% / 115.00 |
+| B8 | 18.80% / 173.27 | 18.80% / 173.27 | 21.42% / 171.48 | 22.84% / 174.60 | 21.93% / 162.27 |
+| B12 | 15.30% / 252.27 | 15.30% / 252.27 | 18.42% / 240.14 | 19.97% / 249.49 | 20.39% / 231.27 |
+| B16 | 24.77% / 290.46 | 24.77% / 290.46 | 28.52% / 269.89 | 30.96% / 288.67 | 31.09% / 235.38 |
+| B20 | 31.59% / 324.25 | 31.59% / 324.25 | 33.27% / 298.75 | 36.13% / 330.12 | 36.03% / 263.36 |
 
 ## Column & Metric Definitions
 
