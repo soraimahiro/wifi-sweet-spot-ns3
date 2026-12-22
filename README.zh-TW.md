@@ -86,7 +86,7 @@ python3 scratch/wifi-sweet-spot/tools/extension.py 1 --scope B-focused   # 預�
 
 ### 4. 繪圖重現（`plot.py`）
 
-所有圖表統一由 `plot.py` 產生（需 Python 3 與 `matplotlib`、`numpy`、`pandas`）。預設直接讀取 `results/` 並輸出 Fig. 1–10 與各場景獨立 TCP 圖到 `docs/figures/`：
+所有圖表統一由 `plot.py` 產生（需 Python 3 與 `matplotlib`、`numpy`、`pandas`）。預設直接讀取 `results/` 並輸出 Fig. 1–10 與各場景獨立 TCP 圖到 `out/figures/`（若要覆寫報告圖表可加上 `--output-dir docs/figures` 或手動複製）：
 
 ```bash
 # 從整理後的 results/ 一鍵重畫全部圖表（Fig. 1–10 + fig_s*_tcp.png）

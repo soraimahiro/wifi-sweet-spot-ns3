@@ -86,7 +86,7 @@ python3 scratch/wifi-sweet-spot/tools/extension.py 1 --scope B-focused   # previ
 
 ### 4. Plotting Figures (`plot.py`)
 
-`plot.py` unifies all figure generation (requires Python 3 with `matplotlib`, `numpy`, and `pandas`). By default it reads the curated datasets in `results/` and writes Fig. 1–10 plus per-scenario TCP charts to `docs/figures/`:
+`plot.py` unifies all figure generation (requires Python 3 with `matplotlib`, `numpy`, and `pandas`). By default it reads the curated datasets in `results/` and writes Fig. 1–10 plus per-scenario TCP charts to `out/figures/` (pass `--output-dir docs/figures` to overwrite the tracked report figures):
 
 ```bash
 # Regenerate all figures (Fig. 1-10 + fig_s*_tcp.png) from curated results/

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Unified plotting script for wifi-sweet-spot (Fig. 1-10 & per-scenario TCP charts).
 
-By default, reads curated datasets from scratch/wifi-sweet-spot/results/ and writes
-figures to scratch/wifi-sweet-spot/docs/figures/. Every subcommand also accepts custom
-input paths (e.g., raw ns-3 outputs under out/wifi-sweet-spot/).
+By default, reads curated datasets from results/ and writes figures to out/figures/
+(ignored by Git; pass --output-dir docs/figures or copy manually to update report figures).
+Every subcommand also accepts custom input paths (e.g., raw ns-3 outputs under out/wifi-sweet-spot/).
 
 Usage (from ns-3 root or wifi-sweet-spot repo):
   python3 plot.py all
@@ -34,7 +34,7 @@ import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parent
 DEFAULT_RESULTS = REPO_ROOT / "results"
-DEFAULT_OUT = REPO_ROOT / "docs" / "figures"
+DEFAULT_OUT = REPO_ROOT / "out" / "figures"
 
 # Two-sided 95% Student-t critical values by degrees of freedom (df = n - 1)
 T_CRIT_95 = {
