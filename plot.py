@@ -157,7 +157,7 @@ def run_exp1(input_dir: Path, output_dir: Path, seed: int = 2) -> None:
         unused.axis("off")
 
     fig.suptitle(
-        f"Fig. 1: Experiment A Single-AP Time Series (ns-3.48, Seed {seed}, First {EXP1_X_MAX_S} s)",
+        f"Experiment A Single-AP Time Series (ns-3.48, Seed {seed}, First {EXP1_X_MAX_S} s)",
         fontsize=13,
         fontweight="bold",
     )
@@ -321,7 +321,7 @@ def run_exp2(exp2_dir: Path, b_focused_csv: Path | None, output_dir: Path) -> No
         ax_btcp.grid(True, linestyle=":", alpha=0.6)
         ax_btcp.legend(fontsize=8)
 
-    fig.suptitle("Fig. 2: Experiment B 16-AP Multi-User Scaling (95% CI, Student-t)", fontsize=13, fontweight="bold", y=0.995)
+    fig.suptitle("Experiment B 16-AP Multi-User Scaling (95% CI, Student-t)", fontsize=13, fontweight="bold", y=0.995)
     fig.tight_layout(rect=(0, 0, 1, 0.965))
     out = output_dir / "fig2_exp2_scaling.png"
     fig.savefig(out, dpi=200)
@@ -441,7 +441,7 @@ def plot_fig3_pareto(primary: dict[tuple[str, str], list[dict]], out_dir: Path) 
 
     handles, labels = ax_lat.get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=min(len(labels), 7), frameon=False, bbox_to_anchor=(0.5, 0.96), fontsize=9)
-    fig.suptitle("Fig. 3: Cross-Scenario VoIP Delay & Bulk TCP Throughput Overview (5 seeds, 95% CI)", y=0.995)
+    fig.suptitle("Cross-Scenario VoIP Delay & Bulk TCP Throughput Overview (5 seeds, 95% CI)", y=0.995)
     fig.tight_layout(rect=(0, 0, 1, 0.92), h_pad=1.6)
     fig.savefig(out_dir / "fig3_pareto.png", dpi=200)
     plt.close(fig)
@@ -509,7 +509,7 @@ def plot_fig4_s1_waveform(runs_by_path: list[tuple[Path, dict]], out_dir: Path) 
     for unused in axes_flat[len(present):]:
         unused.axis("off")
 
-    fig.suptitle("Fig. 4: Scenario 1 Per-Packet VoIP Delay by Strategy (Seed 1, 10–35 s)", fontsize=13, fontweight="bold", y=0.99)
+    fig.suptitle("Scenario 1 Per-Packet VoIP Delay by Strategy (Seed 1, 10–35 s)", fontsize=13, fontweight="bold", y=0.99)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(out_dir / "fig4_s1_waveform.png", dpi=200)
     plt.close(fig)
@@ -596,7 +596,7 @@ def plot_fig5_s1_qoe(primary: dict[tuple[str, str], list[dict]], ablation_ap_onl
         ax_abl.axis("off")
     ax_abl.grid(True, axis="y", linestyle=":", alpha=0.6)
 
-    fig.suptitle("Fig. 5: Scenario 1 Multi-Application QoE & Control Ablation (5 seeds, 95% CI)")
+    fig.suptitle("Scenario 1 Multi-Application QoE & Control Ablation (5 seeds, 95% CI)")
     fig.tight_layout()
     fig.savefig(out_dir / "fig5_s1_qoe_ablation.png", dpi=200)
     plt.close(fig)
@@ -639,7 +639,7 @@ def plot_fig6_s2_cdf(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -> No
         ax.grid(True, linestyle=":", alpha=0.6)
         ax.legend(fontsize=8)
     ax_a.set_ylabel("CDF (%)")
-    fig.suptitle("Fig. 6: Scenario 2 Single-Device Multitasking Delay CDF")
+    fig.suptitle("Scenario 2 Single-Device Multitasking Delay CDF")
     fig.tight_layout()
     fig.savefig(out_dir / "fig6_s2_cdf.png", dpi=200)
     plt.close(fig)
@@ -729,7 +729,7 @@ def plot_fig7_s3_handoff(runs_by_path: list[tuple[Path, dict]], out_dir: Path) -
     ax_tcp.set_xticks(x, [ALGO_STYLE.get(a, (a,))[0] for a in sorted_algos], rotation=30, ha="right")
     ax_tcp.grid(True, axis="y", linestyle=":", alpha=0.6)
 
-    fig.suptitle("Fig. 7: Scenario 3 Office Roaming Handoff Recovery & Throughput (5 seeds)")
+    fig.suptitle("Scenario 3 Office Roaming Handoff Recovery & Throughput (5 seeds)")
     fig.tight_layout()
     fig.savefig(out_dir / "fig7_s3_handoff.png", dpi=200)
     plt.close(fig)
@@ -796,7 +796,7 @@ def plot_fig8_s4_obss(primary: dict[tuple[str, str], list[dict]], out_dir: Path)
     ax_lat.grid(True, axis="y", linestyle=":", alpha=0.6)
     ax_lat.legend(fontsize=8, loc="lower right")
 
-    fig.suptitle("Fig. 8: Scenario 4 Co-Channel Neighbor OBSS Robustness (5 seeds)")
+    fig.suptitle("Scenario 4 Co-Channel Neighbor OBSS Robustness (5 seeds)")
     fig.tight_layout()
     fig.savefig(out_dir / "fig8_s4_obss.png", dpi=200)
     plt.close(fig)
@@ -946,7 +946,7 @@ def plot_fig9_jitter(groups: dict[tuple[str, int, str], list[dict]], out_dir: Pa
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 0.965))
-    fig.suptitle("Fig. 9: Voice Jitter & Talk-Spurt Sensitivity (AP-only, 5 seeds, 95% CI)", y=0.995)
+    fig.suptitle("Voice Jitter & Talk-Spurt Sensitivity (AP-only, 5 seeds, 95% CI)", y=0.995)
     fig.tight_layout(rect=(0, 0, 1, 0.89))
     out_path = out_dir / "fig9_jitter_sensitivity.png"
     fig.savefig(out_path, dpi=200)
@@ -995,7 +995,7 @@ def plot_fig10_overview(groups: dict[tuple[str, int, str], list[dict]], out_dir:
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 0.96))
-    fig.suptitle("Fig. 10: AP-Only Cross-Scenario Comparison (5 seeds, RngRun 6–10, 95% CI)", y=0.995)
+    fig.suptitle("AP-Only Cross-Scenario Comparison (5 seeds, RngRun 6–10, 95% CI)", y=0.995)
     fig.tight_layout(rect=(0, 0, 1, 0.91))
     out_path = out_dir / "fig10_extension_overview.png"
     fig.savefig(out_path, dpi=200)

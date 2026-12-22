@@ -49,7 +49,7 @@ Follows the paper's PHY/MAC settings (802.11ac, `FriisSpectrum`, `-3 dBm`, no Qo
 
 Fig. 1 confirms this behavior: `Method #1`, `Method #2`, and `Four-Delay` all pull the 120 s mean VoIP delay down to ~6.4 ms while keeping 82%–84% of `Always-Agg` throughput (`Method #2` achieves the lowest peak spike at 25.9 ms). `VAAA` reduces mean delay even below `No-Agg` (4.99 ms over 120 s; 4.77 ms over 180 s) while retaining 96% of full TCP throughput (22.22 Mbps), though isolated contention/retransmission spikes can still reach 61.8 ms.
 
-![Fig. 1: Experiment A Time Series](figures/fig1_exp1_timeseries.png)
+![Experiment A Time Series](figures/fig1_exp1_timeseries.png)
 
 | Policy | First 120 s TCP (Mbps) | First 120 s VoIP Mean / Max (ms) | Full 180 s TCP (Mbps) | Full 180 s VoIP Mean (ms) |
 | --- | ---: | ---: | ---: | ---: |
@@ -70,7 +70,7 @@ Fig. 1 confirms this behavior: `Method #1`, `Method #2`, and `Four-Delay` all pu
 
 In Fig. 2(a)–(b), `Always-Agg` delay escalates to 12.85 ms overall while `No-Agg` drops to 47.2% throughput. All three periodic dynamic methods retain 85%–86% of throughput and cut delay by more than half: `Method #2` achieves the lowest mean delay (5.12 ms, −60.2%), `Method #1` achieves slightly higher throughput (211.5 Mbps), and `Four-Delay` (5.98 ms / 209.9 Mbps) sits between them within one standard deviation of `Method #1`. For the AP-only `VAAA` multi-user load sweep in Fig. 2(c)–(d), see Section 9.2 (`B-focused`).
 
-![Fig. 2: Experiment B 16-AP Multi-User Scaling (Phase 1 Baseline & Phase 3 Focused B)](figures/fig2_exp2_scaling.png)
+![Experiment B 16-AP Multi-User Scaling (Phase 1 Baseline & Phase 3 Focused B)](figures/fig2_exp2_scaling.png)
 
 | Algorithm | Mean VoIP Delay (ms) | Aggregate TCP (Mbps) | Throughput Retention | Delay Reduction |
 | --- | ---: | ---: | ---: | ---: |
@@ -84,34 +84,26 @@ In Fig. 2(a)–(b), `Always-Agg` delay escalates to 12.85 ms overall while `No-A
 
 ---
 
-## 4. Phase 2 Overview: Cross-Scenario Latency and Throughput
-
-Fig. 3 aligns VoIP P95 latency (top row, log scale, red dashed line at 4 ms) and bulk TCP throughput (bottom row) across all five realistic scenarios:
-- **QoS-enabled topologies (`s1`, `s2a`, `s3`)**: Periodic algorithms retain near-`Always-Agg` throughput, but VoIP P95 remains at 7–9 ms. `VAAA` lowers P95 to 1.4–1.7 ms (matching `No-Agg`) while keeping 97%–99% of full TCP throughput.
-- **Unmarked shared FIFO (`s2b`)**: Periodic controllers repeatedly shrink A-MPDU, dragging throughput down to ~22 Mbps and worsening downlink P95 to 95.8 ms. `VAAA` preserves 57.3 Mbps and lowers P95 to 38.7 ms, yet still cannot meet the 4 ms target without QoS separation.
-- **Co-channel neighbor interference (`s4`)**: VoIP P95 stalls near ~10 ms for every algorithm, but `VAAA` avoids locking at minimum aggregation and retains 6.4 Mbps home throughput versus 0.3–0.5 Mbps for periodic controllers.
-
-![Fig. 3: Cross-Scenario Overview](figures/fig3_pareto.png)
-
----
-
-## 5. Scenario 1 (`s1`): Living Room Mixed Traffic
+## 4. Scenario 1 (`s1`): Living Room Mixed Traffic
 
 - **Goal**: Evaluate stability under realistic mixed home traffic (bidirectional bulk TCP + bursty 4K streaming + voice + unmarked gaming) and ablate AP-only vs. AP+STA bidirectional control.
 - **Setup & Metrics**: 1 AP (`FqCoDel`) with 4 STAs for 45 s (last 40 s scored):
-  - Laptop (bidirectional bulk TCP, `AC_BE`): total background TCP throughput (Fig. 3).
+  - Laptop (bidirectional bulk TCP, `AC_BE`): total background TCP throughput (standalone TCP chart below and Fig. 3).
   - Phone (bidirectional VoIP UDP, `AC_VO`): per-packet delay plotted as 0.5 s sliding-window means (Fig. 4), >4 ms violation rate (Fig. 5a), and ablation P95 (Fig. 5d).
   - TV (4 MB 4K chunk every 2 s over TCP, `AC_BE`): stall-free ratio within 2 s (Fig. 5c, excluded from bulk TCP).
   - Desktop (bidirectional gaming UDP, unmarked `AC_BE`): per-packet P99 latency (Fig. 5b).
 - **Expected Outcome**: `No-Agg` should stall 4K streaming; `VAAA` should cut voice delay and jitter well below 0.25 s periodic controllers; controlling both AP and uploading STAs should outperform AP-only control.
 
+![Scenario 1 Setup](figures/slides/setup_s1_en.svg)
+
 In Fig. 4 (10–35 s sliding-window mean delay), `Always-Agg` fluctuates around 4–6 ms (mean 4.34 ms, jitter SD 2.76 ms). `Method #1`, `Method #2`, and `Four-Delay` reduce the mean to 3.63–3.71 ms but still cross the 4 ms budget with 2.22–2.28 ms jitter SD. `VAAA` tracks the `No-Agg (ref)` dashed line closely (mean 1.19 ms vs. 1.21 ms; jitter SD 0.16 ms vs. 0.15 ms).
 
-![Fig. 4: Scenario 1 Voice Latency Waveform](figures/fig4_s1_waveform.png)
+![Scenario 1 Voice Latency Waveform](figures/fig4_s1_waveform.png)
 
 Fig. 5 shows the application QoE and ablation results: `No-Agg` yields 0% voice violations but 0% 4K playback (complete stall). All dynamic methods maintain 97%–100% 4K smoothness and ~40 Mbps laptop throughput. `VAAA` reduces voice >4 ms violations to 0.0%; among periodic controllers, `Method #2` is lowest (33.4%, 100% 4K) while `Four-Delay` (36.6%) has the smoothest A-MPDU control (2,855 B vs. 19,351 B for `Method #2`). Unmarked gaming shares `AC_BE` with bulk TCP (Fig. 5b), so P99 remains 388–430 ms whenever aggregation is enabled (`VAAA` lowest at 388.4 ms vs. `No-Agg` 141.5 ms). The ablation (Fig. 5d) highlights `VAAA`'s sensitivity to uplink bulk traffic: AP-only control yields 6.6 ms P95 because laptop uplink TCP blocks voice, whereas enabling AP+STA control restores 1.5 ms P95.
 
-![Fig. 5: Scenario 1 QoE and Ablation](figures/fig5_s1_qoe_ablation.png)
+![Scenario 1 QoE and Ablation](figures/fig5_s1_qoe_ablation.png)
+![Scenario 1 Bulk TCP Throughput](figures/fig_s1_tcp.png)
 
 | Algorithm | Bulk TCP (Mbps) | VoIP Up / Down P95 (ms) | VoIP >4ms (%) | Gaming P99 (ms) | 4K Stall-Free (%) | A-MPDU Churn (B) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -122,13 +114,11 @@ Fig. 5 shows the application QoE and ablation results: `No-Agg` yields 0% voice 
 | Four-Delay | 40.3 ± 0.2 | 8.61 / 7.55 | 36.6 ± 0.9 | 408.8 ± 6.3 | 97.0 ± 2.7 | 2,855 ± 48 |
 | VAAA | 40.7 ± 0.1 | 1.55 / 1.48 | 0.0 ± 0.0 | 388.4 ± 25.5 | 99.0 ± 2.2 | N/A |
 
-![Scenario 1 Setup](figures/slides/setup_s1_en.svg)
-
 **Takeaway**: Under QoS-isolated mixed home traffic, bidirectional `VAAA` achieves 0.0% voice violations with 40.7 Mbps TCP and 99% 4K smoothness. Among periodic methods, `Method #2` has the lowest voice violation rate at the cost of high A-MPDU churn, whereas `Four-Delay` is the most stable.
 
 ---
 
-## 6. Scenario 2 (`s2a` / `s2b`): Single-Device Multitasking and QoS Isolation
+## 5. Scenario 2 (`s2a` / `s2b`): Single-Device Multitasking and QoS Isolation
 
 - **Goal**: Isolate the impact of Wi-Fi EDCA QoS (`AC_VO` vs. `AC_BE`) when the same devices simultaneously run saturated downlink TCP and bidirectional VoIP.
 - **Setup & Metrics**: 1 AP with 2 static STAs (at `±8 m`), each running downlink TCP and bidirectional VoIP for 45 s. Both `s2a` and `s2b` use `FIFO 1000p`; the sole difference is voice marking (`AC_VO` in `s2a`, `AC_BE` in `s2b`). Fig. 6 plots the pooled per-packet delay CDF across all 4 voice flows.
@@ -141,7 +131,9 @@ Fig. 6 shows a sharp split between the two configurations:
 - **`s2a` (with QoS, left)**: `VAAA` overlaps `No-Agg` almost completely (1.42 ms P95 on both links, 0.0% >4 ms) while delivering 56.8 Mbps TCP (97% of `Always-Agg`). Periodic controllers achieve 57.6–57.8 Mbps (~1 Mbps higher than `VAAA`) but incur 32.9%–35.7% >4 ms violations (`Method #2` lowest; `Four-Delay` lowest churn).
 - **`s2b` (no QoS + FIFO, right)**: Above the 50th percentile (downlink voice), `Method #1`, `Method #2`, `Four-Delay`, and `No-Agg` throttle aggregation so heavily that FIFO draining stalls—TCP collapses from 61 to ~22 Mbps and downlink P95 worsens to 95.8 ms. `VAAA` only caps airtime briefly around voice arrivals and exempts the voice-carrying queue, preserving 57.3 Mbps and keeping downlink P95 at 38.7 ms (near `Always-Agg`'s 34.3 ms), but violations still reach 54.2% because shared FIFO queueing cannot be solved by aggregation control alone.
 
-![Fig. 6: Scenario 2 Latency CDF](figures/fig6_s2_cdf.png)
+![Scenario 2 Latency CDF](figures/fig6_s2_cdf.png)
+![Scenario 2a Bulk TCP Throughput](figures/fig_s2a_tcp.png)
+![Scenario 2b Bulk TCP Throughput](figures/fig_s2b_tcp.png)
 
 | Scenario | Algorithm | Bulk TCP (Mbps) | VoIP Up / Down P95 (ms) | VoIP >4ms (%) | A-MPDU Churn (B) |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -158,7 +150,7 @@ Fig. 6 shows a sharp split between the two configurations:
 
 ---
 
-## 7. Scenario 3 (`s3`): Office Corridor Roaming (Dual-AP Handoff)
+## 6. Scenario 3 (`s3`): Office Corridor Roaming (Dual-AP Handoff)
 
 - **Goal**: Measure post-handoff latency recovery and background throughput as a voice STA roams across two non-overlapping APs, and test `Four-Delay`'s handoff reset (`reset=0` vs. `reset=1`).
 - **Setup & Metrics**: Two APs at `0 m` (Ch 36) and `50 m` (Ch 149) joined via an L2 bridge, each serving 1 downlink and 1 uplink bulk TCP STA. One roaming phone walks back and forth between `5 m` and `45 m` at `2.0 m/s` for 120 s (5–6 handoffs per run). Fig. 7a aligns all handoffs at $\Delta t = 0$ to plot uplink recovery; Fig. 7b compares aggregate background TCP throughput.
@@ -169,7 +161,7 @@ Fig. 6 shows a sharp split between the two configurations:
 
 In Fig. 7a, every policy—including `No-Agg`—exhibits a 25–37 ms transient spike during the 0.1–0.6 s after handoff and 4.9%–5.5% loss (`Always-Agg` reaches 14.0% loss). After ~0.6 s, `VAAA` settles cleanly onto the `No-Agg (ref)` baseline (~1.3 ms mean; 0.5% >4 ms overall; 1.64 / 1.73 ms P95) while preserving 108.7 Mbps aggregate TCP (Fig. 7b)—2.5× `No-Agg`'s 42.9 Mbps. Periodic controllers also keep 106.5–107.6 Mbps with 34.4%–38.8% >4 ms (`Four-Delay` shows identical results for `reset=0` and `reset=1`, with the lowest churn at 2,784 B).
 
-![Fig. 7: Scenario 3 Handoff Recovery](figures/fig7_s3_handoff.png)
+![Scenario 3 Handoff Recovery](figures/fig7_s3_handoff.png)
 
 | Algorithm | Bulk TCP (Mbps) | VoIP Up / Down P95 (ms) | VoIP >4ms (%) | Packet Loss (%) | A-MPDU Churn (B) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -184,7 +176,7 @@ In Fig. 7a, every policy—including `No-Agg`—exhibits a 25–37 ms transient 
 
 ---
 
-## 8. Scenario 4 (`s4`): Apartment Co-Channel OBSS Interference
+## 7. Scenario 4 (`s4`): Apartment Co-Channel OBSS Interference
 
 - **Goal**: Test whether dynamic controllers fall into an ineffective backoff trap when voice delay is driven by an uncontrolled co-channel neighbor.
 - **Setup & Metrics**: Home AP #1 (`0 m`, identical 4-device mix to `s1`, controlled) and Neighbor AP #2 (`20 m`, separate SSID, uncontrolled `65,535 B` serving 2 saturated TCP downloads) share Channel 36. Fig. 8 compares home TCP collapse from `s1` to `s4` (8a), channel bandwidth split (8b), and VoIP P95 plus time spent pinned at `1,600 B` (8c).
@@ -194,7 +186,7 @@ In Fig. 7a, every policy—including `No-Agg`—exhibits a 25–37 ms transient 
 
 Fig. 8c confirms the physical limit: VoIP P95 is stuck at 9.9–10.9 ms across all 6 policies (>4 ms violation rate 45.4%–51.2%). However, in Fig. 8a–b, `Method #1`, `Method #2`, and `Four-Delay` remain pinned at `1,600 B` for 78%–84% of the run, collapsing home TCP to 0.3–0.5 Mbps while the neighbor claims 54.1–54.5 Mbps. Because `VAAA` only caps aggregation briefly around expected voice arrivals, it retains 6.4 Mbps of home throughput (>12× the periodic controllers; neighbor gets 47.0 Mbps), though still below unthrottled `Always-Agg` (9.8 Mbps).
 
-![Fig. 8: Scenario 4 OBSS Robustness](figures/fig8_s4_obss.png)
+![Scenario 4 OBSS Robustness](figures/fig8_s4_obss.png)
 
 | Algorithm | Home TCP (Mbps) | Neighbor TCP (Mbps) | VoIP Up / Down P95 (ms) | VoIP >4ms (%) | Gaming P99 (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -206,6 +198,17 @@ Fig. 8c confirms the physical limit: VoIP P95 is stuck at 9.9–10.9 ms across a
 | VAAA | 6.4 ± 1.3 | 47.0 ± 1.9 | 10.45 / 9.91 | 45.4 ± 2.4 | 474.8 ± 2.3 |
 
 **Takeaway**: Co-channel OBSS is a shared ceiling for single-AP aggregation control (voice P95 stays ~10 ms), but `VAAA` avoids the periodic backoff trap that hands virtually the entire channel to an aggressive neighbor.
+
+---
+
+## 8. Phase 2 Cross-Scenario Summary
+
+Fig. 3 aligns VoIP P95 latency (top row, log scale, red dashed line at 4 ms) and bulk TCP throughput (bottom row) across all five realistic scenarios:
+- **QoS-enabled topologies (`s1`, `s2a`, `s3`)**: Periodic algorithms retain near-`Always-Agg` throughput, but VoIP P95 remains at 7–9 ms. `VAAA` lowers P95 to 1.4–1.7 ms (matching `No-Agg`) while keeping 97%–99% of full TCP throughput.
+- **Unmarked shared FIFO (`s2b`)**: Periodic controllers repeatedly shrink A-MPDU, dragging throughput down to ~22 Mbps and worsening downlink P95 to 95.8 ms. `VAAA` preserves 57.3 Mbps and lowers P95 to 38.7 ms, yet still cannot meet the 4 ms target without QoS separation.
+- **Co-channel neighbor interference (`s4`)**: VoIP P95 stalls near ~10 ms for every algorithm, but `VAAA` avoids locking at minimum aggregation and retains 6.4 Mbps home throughput versus 0.3–0.5 Mbps for periodic controllers.
+
+![Cross-Scenario Summary](figures/fig3_pareto.png)
 
 ---
 
@@ -231,14 +234,14 @@ Fig. 9 shows the jitter sensitivity on `s1` and `s2a`:
 - On `s2a` (right column, downlink bulk TCP), original `VAAA` jumps from 0.00% misses (continuous) to 21.37% (±1 ms) and 25.86% (±3 ms). `VAAA-Window` holds misses to 2.95% (±1 ms) and 3.27% (±3 ms), trading TCP throughput from 57.17 to 51.08 Mbps. Purely AP-local `VAAA-Practical` achieves 2.10% at ±1 ms and 13.78% at ±3 ms. `VAAA-Window-Practical (Refined)` achieves the lowest miss rate at ±3 ms (2.64%) with 48.87 Mbps TCP (identical before and after the silence guard on `s2a`).
 - On `s1` (left column, AP-only cannot throttle the uploading laptop), original `VAAA` degrades from 20.08% to 35.16% at ±3 ms (nearly matching `Four-Delay`'s 36.53%). `VAAA-Window-Practical (Refined)` achieves the lowest miss rate across all four profiles (13.57%–15.32%, down from ~30%–34% before the silence guard), trading bulk TCP down to 32.65–33.77 Mbps versus 34.98–36.51 Mbps for `VAAA-Practical` and ~40.8 Mbps for `Four-Delay`.
 
-![Fig. 9: Voice Jitter and Talk-Spurt Sensitivity](figures/fig9_jitter_sensitivity.png)
+![Voice Jitter and Talk-Spurt Sensitivity](figures/fig9_jitter_sensitivity.png)
 
 Fig. 10 summarizes all six scenarios under AP-only control (Continuous vs. Talk Spurts ±3 ms):
 - **Effect of the silence guard**: On Experiment A, `VAAA-Window-Practical` drops from 74.29% misses (7,740 false restarts/run) to 23.30% (297 restarts/run), outperforming `VAAA-Practical` (24.11%) and `Four-Delay` (36.84%), though its received P95 (34.20 ms) still exceeds `Four-Delay`'s 21.86 ms.
 - **Roaming (`s3`, AP-only)**: Without STA uplink control, miss rates cluster around 35%–43%; `VAAA-Window-Practical (Refined)` leads at ±3 ms (35.50% vs. 37.66% for `Four-Delay` and 41.53% for `VAAA-Practical`), while `Four-Delay` edges out at ±1 ms (37.50% vs. 38.77%).
 - **Structural limits (`s2b` and `s4`)**: Unmarked `s2b` misses >99.8% of downlink deadlines across all methods (overall ~50%–60%), and `s4` OBSS sits near ~48%–50%, though all VAAA variants still preserve 2×–5× more bulk TCP throughput than `Four-Delay`.
 
-![Fig. 10: AP-Only Cross-Scenario Comparison](figures/fig10_extension_overview.png)
+![AP-Only Cross-Scenario Comparison](figures/fig10_extension_overview.png)
 
 | Scenario (AP-only) | Profile | Four-Delay (Miss% / Mbps) | VAAA-Window\* (Miss% / Mbps) | VAAA-Practical (Miss% / Mbps) | VAAA-Window-Practical Refined (Miss% / Mbps) |
 | --- | --- | ---: | ---: | ---: | ---: |
