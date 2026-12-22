@@ -1,74 +1,87 @@
-# VAAA results
+# Curated Experiment Datasets
 
-[Methods](../docs/vaaa-family.md) · [Experiment definitions](../docs/extension.md) · [Study log](../docs/extension-results.md)
+[Project Overview](../README.md) · [Algorithms](../docs/algorithm.md) · [Experimental Report](../docs/experiment.md)
 
-## Choose the comparison
+This directory contains **curated datasets exported from ns-3 simulation outputs** (`out/wifi-sweet-spot/`). Running ns-3 scripts writes raw outputs (including large per-packet traces and logs) to `out/wifi-sweet-spot/`, not directly into `results/`. The curated files tracked here retain only what is needed to reproduce every table in [docs/experiment.md](../docs/experiment.md) and regenerate every figure in `docs/figures/` via `python3 plot.py all`.
 
-Start with the [complete five-method comparison](five-method/README.md) for both refined Window variants, VAAA, Practical and Four-Delay. The 650 runs include the three-method subsets below.
+## Directory Layout & Provenance
 
-| Research question | Evidence |
-|---|---|
-| How do the four VAAA methods compare with one another and Four-Delay? | [Five-method means](core-c10c8b657524/summary.csv) · 525 original AP-only cases, before the silence refinement |
-| How does the latest Window Practical compare with VAAA Practical and Four-Delay? | [Summary](refined-20545bf132e6/summary.csv) · [315 runs](refined-20545bf132e6/runs.csv) · [855 flow records](refined-20545bf132e6/flows.csv) · [Paired differences](refined-20545bf132e6/paired.csv) |
-| How does voice protection change with load? | [Focused B results](refined-20545bf132e6/B-focused/README.md) · 75 runs, 900 flow records, five loads |
-| What changed when silence detection started waiting for five observations? | [Window Practical before and after](refined-20545bf132e6/guard-effect.csv) · 105 matched pairs |
+| Directory | Phase & Figures | Contents & Export Method |
+| --- | --- | --- |
+| `exp1/` | Phase 1 Exp A (Fig. 1) | Direct ns-3 outputs (`run_paper_KPIs.txt`, `run_average.txt`) for seed 2 across the 6 primary policies (`noagg`, `always`, `m1`, `m2`, `four-delay`, `vaaa`) on patched ns-3.48 |
+| `exp2/` | Phase 1 Exp B (Fig. 2 top row) | Direct ns-3 outputs (`*_average.txt`) for 5 presets (`N = 4..20`, 3 seeds) on unpatched ns-3.48 |
+| `realistic/` | Phase 2 S1–S4 (Fig. 3–8, `fig_s*_tcp.png`) | Direct ns-3 outputs: all 235 `*_summary.json` and 45 `*_handoffs.csv` (`RngRun = 1–5`, patched ns-3.48), plus 96 VoIP-filtered gzipped `*_packets.csv.gz` traces (keeping only VoIP rows for `s1` seed 1, `s2a`, `s2b`, and `s3` `reset=1`) |
+| `five-method/` | Phase 3 Complete 5-Method AP-Only (Fig. 2 bottom row, Fig. 9–10) | Unified 650-run AP-only comparison (525 core + 125 Experiment B across all five methods, built by `tools/five_methods.py`): [runs.csv](five-method/runs.csv), [summary.csv](five-method/summary.csv) (130 means), and [flows.csv](five-method/flows.csv) (2,925 flow records) |
+| `core-c10c8b657524/` | Phase 3 Archive (pre-guard) | Original 525 AP-only runs (`RngRun = 6–10`, release `c10c8b657524`): [core-runs.csv](core-c10c8b657524/core-runs.csv) and [summary.csv](core-c10c8b657524/summary.csv) |
+| `refined-20545bf132e6/` | Phase 3 Paired Diagnostics & Focused B Subset | Guard before/after and paired tables (`20545bf132e6`): 315 core runs ([runs.csv](refined-20545bf132e6/runs.csv), [flows.csv](refined-20545bf132e6/flows.csv), [summary.csv](refined-20545bf132e6/summary.csv), [paired.csv](refined-20545bf132e6/paired.csv), [guard-effect.csv](refined-20545bf132e6/guard-effect.csv)) and 75-run `B-focused` 3-method subset ([B-focused/runs.csv](refined-20545bf132e6/B-focused/runs.csv), [B-focused/flows.csv](refined-20545bf132e6/B-focused/flows.csv), [B-focused/summary.csv](refined-20545bf132e6/B-focused/summary.csv), [B-focused/paired.csv](refined-20545bf132e6/B-focused/paired.csv), [B-focused/timing.csv](refined-20545bf132e6/B-focused/timing.csv)) |
 
-**Release history matters.** The [original AP-only release](https://github.com/soraimahiro/wifi-sweet-spot-ns3/commit/ebae4d4) used fingerprint `c10c8b657524`. The [refinement](https://github.com/soraimahiro/wifi-sweet-spot-ns3/commit/fdfa913) changed both Window controllers, with fingerprint `20545bf132e6`. The initial three-method comparison reran Window Practical. The five-method comparison also reran ideal Window at full duration. The refined core table combines 105 new cases with 210 existing controls whose release IDs are retained in runs.csv. Those controls also appear in the original study. Do not count them twice or label the earlier ideal Window results as refined.
+All plotting subcommands in `plot.py` accept custom input paths so anyone running ns-3 locally can point `plot.py` directly at `out/wifi-sweet-spot/...` (which uses uncompressed `*_packets.csv`) and produce identical plots.
 
-## How the four variants handle jitter
+## Phase 3 Release Provenance
 
-This comparison holds the scenario and controller release fixed. It uses **the original Window rule** throughout S2a. Voice has priority and all methods use AP-only control. Values are mean 4 ms miss percentages. Compare the three spurt rows to separate timing offsets from silence.
+- **Original AP-only release (`c10c8b657524`, commit `ebae4d4`)**: Introduced `VAAA-Window`, `VAAA-Practical`, `VAAA-Window-Practical`, and the talk-spurt jitter generator.
+- **Refined release (`20545bf132e6`, commit `fdfa913`)**: Added the `n >= 5` five-observation silence guard to `ArrivalWindow` (`lib/arrival-window.h`). Both `VAAA-Window` and `VAAA-Window-Practical` were rerun across all 105 core cases (0 of 105 ideal `VAAA-Window` cases changed in any collected metric), and all five methods completed all 125 Experiment B cases (`B4`–`B20`). The unified 650-run table lives in [five-method/runs.csv](five-method/runs.csv) (315 unchanged core runs from `c10c8b657524` + 210 refined Window core runs + 125 Experiment B runs from `20545bf132e6`); `core-c10c8b657524/` and `refined-20545bf132e6/` overlap with it—count each case once.
 
-| S2a source | VAAA | VAAA Window | VAAA Practical | VAAA Window Practical | Four-Delay |
-|---|---:|---:|---:|---:|---:|
+## Phase 3 Summary Tables
+
+### 1. S2a Jitter Sensitivity (Original 5-Method Release `c10c8b657524`)
+
+Mean 4 ms voice miss rates (`%`) on `s2a` (voice priority `AC_VO`, AP-only control, `RngRun = 6–10`). On `s2a`, all 20 `VAAA-Window-Practical` runs were unchanged by the silence guard.
+
+| S2a Voice Profile | VAAA | VAAA-Window | VAAA-Practical | VAAA-Window-Practical | Four-Delay |
+| --- | ---: | ---: | ---: | ---: | ---: |
 | Continuous | 0.00% | 0.00% | 0.00% | 0.26% | 34.54% |
-| Spurts, 0 ms | 1.26% | 0.61% | 1.88% | 1.57% | 34.06% |
+| Spurts, ±0 ms | 1.26% | 0.61% | 1.88% | 1.57% | 34.06% |
 | Spurts, ±1 ms | 21.37% | 2.95% | 2.10% | 2.73% | 34.66% |
 | Spurts, ±3 ms | 25.86% | 3.27% | 13.78% | 2.64% | 34.80% |
 
-## Refined full-duration comparison
+### 2. Refined Core Comparison (`refined-20545bf132e6/summary.csv`)
 
-Each cell gives **miss percentage / TCP Mbps**. Bold indicates the lowest unrounded mean miss rate. Higher TCP throughput is preferable. Each row averages the five per-run measurements equally, pairing RngRun 6–10 by voice creation schedule. The three profiles with pauses have different packet offsets. Continuous is coded as −1 in phase_us. The other values are microseconds.
+Each cell reports `miss_pct / TCP Mbps` (equal average across `RngRun = 6–10`, paired by voice creation schedule `tx_hash`). Lower miss rate and higher TCP throughput are preferable.
 
-| Scenario | Source | Window Practical | Practical | Four-Delay |
-|---|---|---:|---:|---:|
-| A | Continuous | **23.30** / 31.51 | 24.11 / 33.62 | 36.84 / 28.68 |
-| S1 | Continuous | **13.57** / 32.65 | 16.43 / 34.98 | 35.62 / 40.15 |
-| S1 | Spurts, 0 ms | **14.12** / 33.77 | 18.22 / 36.51 | 35.82 / 40.94 |
-| S1 | Spurts, ±1 ms | **15.32** / 33.50 | 18.20 / 36.46 | 35.97 / 40.84 |
-| S1 | Spurts, ±3 ms | **14.60** / 33.12 | 21.85 / 36.27 | 36.53 / 40.82 |
-| S2A | Continuous | 0.26 / 48.77 | **0.00** / 49.31 | 34.54 / 57.52 |
-| S2A | Spurts, 0 ms | **1.57** / 53.07 | 1.88 / 53.54 | 34.06 / 58.76 |
-| S2A | Spurts, ±1 ms | 2.73 / 51.03 | **2.10** / 52.79 | 34.66 / 58.61 |
-| S2A | Spurts, ±3 ms | **2.64** / 48.87 | 13.78 / 52.11 | 34.80 / 58.73 |
-| S2B | Continuous | 52.0875 / 48.17 | **50.6075** / 49.81 | 50.6125 / 22.89 |
-| S2B | Spurts, 0 ms | 54.49 / 52.60 | 54.20 / 54.00 | **51.00** / 23.13 |
-| S2B | Spurts, ±1 ms | 54.60 / 51.32 | 54.44 / 53.59 | **50.86** / 23.14 |
-| S2B | Spurts, ±3 ms | 54.67 / 49.46 | 60.31 / 53.32 | **50.98** / 23.16 |
-| S3 | Continuous | **35.98** / 107.18 | 37.38 / 107.96 | 42.80 / 106.17 |
-| S3 | Spurts, 0 ms | 36.60 / 109.13 | **36.41** / 109.40 | 37.84 / 107.56 |
-| S3 | Spurts, ±1 ms | 38.77 / 108.64 | 38.44 / 109.34 | **37.50** / 106.91 |
-| S3 | Spurts, ±3 ms | **35.50** / 108.15 | 41.53 / 109.25 | 37.66 / 107.17 |
-| S4 | Continuous | 50.38 / 4.68 | 50.20 / 4.67 | **50.09** / 1.68 |
-| S4 | Spurts, 0 ms | 49.53 / 4.07 | 49.52 / 6.72 | **48.46** / 2.27 |
-| S4 | Spurts, ±1 ms | 49.17 / 3.56 | 49.05 / 6.53 | **48.28** / 1.05 |
-| S4 | Spurts, ±3 ms | 50.01 / 3.55 | 49.92 / 6.13 | **48.71** / 1.26 |
+| Scenario | Source (`phase_us`) | VAAA-Window-Practical (Refined) | VAAA-Practical | Four-Delay |
+| --- | --- | ---: | ---: | ---: |
+| A | Continuous (`-1`) | 23.30 / 31.51 | 24.11 / 33.62 | 36.84 / 28.68 |
+| S1 | Continuous (`-1`) | 13.57 / 32.65 | 16.43 / 34.98 | 35.62 / 40.15 |
+| S1 | Spurts, ±0 ms (`0`) | 14.12 / 33.77 | 18.22 / 36.51 | 35.82 / 40.94 |
+| S1 | Spurts, ±1 ms (`1000`) | 15.32 / 33.50 | 18.20 / 36.46 | 35.97 / 40.84 |
+| S1 | Spurts, ±3 ms (`3000`) | 14.60 / 33.12 | 21.85 / 36.27 | 36.53 / 40.82 |
+| S2a | Continuous (`-1`) | 0.26 / 48.77 | 0.00 / 49.31 | 34.54 / 57.52 |
+| S2a | Spurts, ±0 ms (`0`) | 1.57 / 53.07 | 1.88 / 53.54 | 34.06 / 58.76 |
+| S2a | Spurts, ±1 ms (`1000`) | 2.73 / 51.03 | 2.10 / 52.79 | 34.66 / 58.61 |
+| S2a | Spurts, ±3 ms (`3000`) | 2.64 / 48.87 | 13.78 / 52.11 | 34.80 / 58.73 |
+| S2b | Continuous (`-1`) | 52.09 / 48.17 | 50.61 / 49.81 | 50.61 / 22.89 |
+| S2b | Spurts, ±0 ms (`0`) | 54.49 / 52.60 | 54.20 / 54.00 | 51.00 / 23.13 |
+| S2b | Spurts, ±1 ms (`1000`) | 54.60 / 51.32 | 54.44 / 53.59 | 50.86 / 23.14 |
+| S2b | Spurts, ±3 ms (`3000`) | 54.67 / 49.46 | 60.31 / 53.32 | 50.98 / 23.16 |
+| S3 | Continuous (`-1`) | 35.98 / 107.18 | 37.38 / 107.96 | 42.80 / 106.17 |
+| S3 | Spurts, ±0 ms (`0`) | 36.60 / 109.13 | 36.41 / 109.40 | 37.84 / 107.56 |
+| S3 | Spurts, ±1 ms (`1000`) | 38.77 / 108.64 | 38.44 / 109.34 | 37.50 / 106.91 |
+| S3 | Spurts, ±3 ms (`3000`) | 35.50 / 108.15 | 41.53 / 109.25 | 37.66 / 107.17 |
+| S4 | Continuous (`-1`) | 50.38 / 4.68 | 50.20 / 4.67 | 50.09 / 1.68 |
+| S4 | Spurts, ±0 ms (`0`) | 49.53 / 4.07 | 49.52 / 6.72 | 48.46 / 2.27 |
+| S4 | Spurts, ±1 ms (`1000`) | 49.17 / 3.56 | 49.05 / 6.53 | 48.28 / 1.05 |
+| S4 | Spurts, ±3 ms (`3000`) | 50.01 / 3.55 | 49.92 / 6.13 | 48.71 / 1.26 |
 
-## What changes with the workload?
+### 3. Five-Method Experiment B Load Sweep (`five-method/summary.csv`)
 
-- **A** exposed repeated false silence detection. Window Practical improved from 74.29% to 23.30% misses. Its received P95 of 34.20 ms still exceeded Four-Delay's 21.86 ms.
-- **S1** favored Window Practical on deadline misses across all four profiles. It also gave up TCP throughput.
-- **S2a** shows the role of jitter. Practical had fewer misses with continuous voice. Window Practical had fewer at ±3 ms. All 20 Window Practical outcomes were identical before and after the guard. Its advantage in this case was already present.
-- **S2b** exposes a limit of aggregation control. Without voice priority, each method missed over 99.8% of downlink deadlines across the tested flows. Look at the per-flow CSV alongside the scenario mean.
-- **S3** includes six handoffs per run. Window Practical led at ±3 ms, while Four-Delay led at ±1 ms.
-- **S4** had roughly half the voice packets miss their deadlines under neighbor interference. Only study-network TCP counts toward throughput.
+16 APs, AP-only control, 60 s continuous traffic without voice priority, `RngRun = 6–10` (all 125 runs on release `20545bf132e6`). Each cell reports `miss_pct / aggregate TCP Mbps`.
 
-## Reading the files
+| Load | VAAA | VAAA-Window | VAAA-Window-Practical | VAAA-Practical | Four-Delay |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| B4 | 10.01% / 121.97 | 10.01% / 121.97 | 10.94% / 121.02 | 11.16% / 120.04 | 12.63% / 115.00 |
+| B8 | 18.80% / 173.27 | 18.80% / 173.27 | 21.42% / 171.48 | 22.84% / 174.60 | 21.93% / 162.27 |
+| B12 | 15.30% / 252.27 | 15.30% / 252.27 | 18.42% / 240.14 | 19.97% / 249.49 | 20.39% / 231.27 |
+| B16 | 24.77% / 290.46 | 24.77% / 290.46 | 28.52% / 269.89 | 30.96% / 288.67 | 31.09% / 235.38 |
+| B20 | 31.59% / 324.25 | 31.59% / 324.25 | 33.27% / 298.75 | 36.13% / 330.12 | 36.03% / 263.36 |
 
-A miss counts a first receipt later than 4 ms or a packet missing when observation ended. Missing packets may include packets still in flight. P95 covers received packets only. The summary averages per-run percentiles. Worst-flow miss rate takes the largest flow miss percentage in each run before averaging. In paired.csv, differences are refined minus control, in percentage points for rates. The five seeds were reused during diagnosis, so the results describe these simulations and do not establish independent validation.
+## Column & Metric Definitions
 
-The tracked CSVs contain derived metrics. Raw member ZIPs and packet traces remain outside Git. The original core summary averages the five collected rows for each scenario, phase and method. For the refined comparison, join on scenario, phase and RngRun, check tx_hash and attempts, and retain the method and release. The same AP-only control is used throughout, though the methods have different measurement inputs.
-
-## Separate data
-
-The [earlier 715-case design](../docs/vaaa-study.md) has [451 verified cases](../docs/original-batch-means.csv), including 176 of 440 B cases. S-scenario lateness in that table uses received packets only. The [development pilots](../docs/extension-pilots.csv) have shorter durations. Neither is pooled into the tables above. The [focused B study](refined-20545bf132e6/B-focused/README.md) completed all 75 planned cases on the refined release. The five-method table covers 125 of the broader 275 B cases.
+- `phase_us`: `-1` denotes continuous 20 ms voice; `0`, `1000`, `3000` denote talk spurts with uniform ±0 ms, ±1 ms, or ±3 ms release offsets.
+- `miss_pct`: Percentage of voice attempts (whose 4 ms deadline falls before stop) that either arrived after 4 ms or were missing at observation end.
+- `missing_pct`: Missing-packet subset of `miss_pct` (may include packets still in flight at stop).
+- `p95_ms`: Mean of per-run 95th-percentile latencies computed over received packets only.
+- `worst_flow_miss_pct`: Maximum per-flow miss rate within each run, averaged across runs.
+- `paired.csv`: Within-seed difference (`refined - control`), in percentage points for rates.
+- `timing.csv` (in `B-focused/`): Per-process wall seconds, CPU seconds, and peak RSS (KiB) measured with up to four concurrent workers on one host.
+- **Validation note**: The five seeds (`RngRun = 6–10`) were reused across diagnosis and refinement, so these tables characterize paired simulation behavior rather than independent out-of-sample validation.

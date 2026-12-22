@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" font-family="'Inter','Helvetica Neue',Arial,sans-serif">
+  <defs>
+    <marker id="ah-tcp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="ah-vo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+  </defs>
+  <rect width="960" height="440" fill="#ffffff"/>
+
+  <!-- Wired & Server -->
+  <line x1="480" y1="215" x2="480" y2="82" stroke="#666" stroke-width="2.8" stroke-dasharray="7,5"/>
+  <rect x="410" y="24" width="140" height="52" rx="9" fill="#eef2f6" stroke="#444" stroke-width="2.2"/>
+  <text x="480" y="57" font-size="19" font-weight="bold" text-anchor="middle" fill="#222">Server</text>
+  <text x="496" y="148" font-size="15" fill="#555">1 Gbps / 1 ms</text>
+
+  <!-- Controller -->
+  <rect x="660" y="24" width="250" height="62" rx="10" fill="#fff7e6" stroke="#d48806" stroke-width="2"/>
+  <text x="785" y="51" font-size="16.5" font-weight="bold" text-anchor="middle" fill="#874d00">A-MPDU Controller</text>
+  <text x="785" y="73" font-size="14" text-anchor="middle" fill="#874d00">AC_BE / AC_BK (4 ms)</text>
+  <line x1="668" y1="86" x2="516" y2="232" stroke="#d48806" stroke-width="2" stroke-dasharray="5,4"/>
+
+  <!-- Wireless Arrows to Device A (Right) -->
+  <line x1="528" y1="268" x2="704" y2="268" stroke="#0072B2" stroke-width="3.6" marker-end="url(#ah-tcp)"/>
+  <line x1="528" y1="288" x2="704" y2="288" stroke="#009E73" stroke-width="3.6" marker-end="url(#ah-vo)"/>
+  <line x1="704" y1="248" x2="528" y2="248" stroke="#009E73" stroke-width="3.6" marker-end="url(#ah-vo)"/>
+
+  <!-- Wireless Arrows to Device B (Left) -->
+  <line x1="432" y1="268" x2="256" y2="268" stroke="#0072B2" stroke-width="3.6" marker-end="url(#ah-tcp)"/>
+  <line x1="432" y1="248" x2="256" y2="248" stroke="#009E73" stroke-width="3.6" marker-end="url(#ah-vo)"/>
+  <line x1="256" y1="288" x2="432" y2="288" stroke="#009E73" stroke-width="3.6" marker-end="url(#ah-vo)"/>
+
+  <!-- AP -->
+  <path d="M462,226 A22,22 0 0 1 498,226" fill="none" stroke="#222" stroke-width="2.8"/>
+  <path d="M453,217 A34,34 0 0 1 507,217" fill="none" stroke="#222" stroke-width="2.8"/>
+  <rect x="438" y="240" width="84" height="54" rx="9" fill="#f0f2f5" stroke="#222" stroke-width="2.6"/>
+  <text x="480" y="274" font-size="21" font-weight="bold" text-anchor="middle" fill="#111">AP</text>
+  <text x="480" y="320" font-size="16" font-weight="bold" text-anchor="middle" fill="#222">home-ap (Ch 36)</text>
+  <text x="480" y="344" font-size="14.5" text-anchor="middle" fill="#555">FIFO (1000p)</text>
+
+  <!-- Device B (Left) -->
+  <rect x="64" y="236" width="178" height="62" rx="11" fill="#fff" stroke="#222" stroke-width="2.8"/>
+  <text x="153" y="274" font-size="20" font-weight="bold" text-anchor="middle" fill="#111">Device B</text>
+  <text x="153" y="326" font-size="15.5" text-anchor="middle" fill="#0072B2">Bulk TCP Down</text>
+  <text x="153" y="349" font-size="15.5" text-anchor="middle" fill="#009E73">+ Bidirectional VoIP</text>
+  <text x="153" y="373" font-size="14" text-anchor="middle" fill="#666">(−8 m, 0)</text>
+
+  <!-- Device A (Right) -->
+  <rect x="718" y="236" width="178" height="62" rx="11" fill="#fff" stroke="#222" stroke-width="2.8"/>
+  <text x="807" y="274" font-size="20" font-weight="bold" text-anchor="middle" fill="#111">Device A</text>
+  <text x="807" y="326" font-size="15.5" text-anchor="middle" fill="#0072B2">Bulk TCP Down</text>
+  <text x="807" y="349" font-size="15.5" text-anchor="middle" fill="#009E73">+ Bidirectional VoIP</text>
+  <text x="807" y="373" font-size="14" text-anchor="middle" fill="#666">(+8 m, 0)</text>
+
+  <!-- Minimal Legend -->
+  <line x1="250" y1="414" x2="306" y2="414" stroke="#0072B2" stroke-width="3.4" marker-end="url(#ah-tcp)"/>
+  <text x="318" y="420" font-size="15.5" fill="#222">TCP Down (AC_BE)</text>
+  <line x1="505" y1="414" x2="561" y2="414" stroke="#009E73" stroke-width="3.4" marker-end="url(#ah-vo)"/>
+  <text x="573" y="420" font-size="15.5" fill="#222">VoIP (S2a: AC_VO / S2b: AC_BE)</text>
+</svg>

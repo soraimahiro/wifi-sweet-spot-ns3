@@ -1,49 +1,106 @@
-# VAAA 無線網路訊框聚合研究
+# Wi-Fi Frame Aggregation: Balancing Throughput and Latency
 
-[English](README.md) · [演算法](docs/vaaa-family.md) · [實驗結果](results/README.md) · [五人分工](docs/extension-zh.md) · [專案導覽](docs/README.md)
+**A Voice-Aware Aggregation Algorithm for A-MPDU Control**
 
-**下一個語音封包需要使用通道之前，AP 還能傳多少 TCP 資料？** 我們提出的 VAAA（Voice Arrival-Aware Aggregation）在組建 A-MPDU 時估算剩餘的可用時間。如果再加入一個訊框會超出這段時間，就停止增加聚合量。
+> 2026 NTNU CSC0056 - Data Communication 期末專題
 
-## 本次研究的四種方法
+[English](README.md) · [演算法規格（英文）](docs/algorithm.md) · [實驗設定與結果（英文）](docs/experiment.md) · [實驗數據集（英文）](results/README.md)
 
-**Window** 處理語音封包到達時間的抖動。**Practical** 處理真實 AP 無法確知遠端封包狀態的問題。這兩項設計可以搭配使用。
+本專案 fork 自並延伸 J. Saldana 等人發表於 IEEE Communications Letters（2021）的論文 *"Finding the Sweet Spot for Frame Aggregation in 802.11 WLANs"* 之 ns-3 模擬程式（[DOI](https://doi.org/10.1109/LCOMM.2020.3044231) · [作者手稿](LCOMM3044231_authors_version.pdf)）。原作者的單檔程式完整保留於 [legacy/](legacy/README.md)；我們將其重構為模組化 C++ 架構（`lib/`、`cc/`）以支援 ns-3.48，並新增生活化多應用場景與兩套自研控制器（`Four-Delay` 與 `VAAA` 家族）。
 
-| 可取得的資訊 | 預測單一時間點 | 預測到達時間窗，因應抖動 |
-|---|---|---|
-| 模擬器知道來源端的產生時間與待處理封包 | **VAAA** · `vaaa` | **VAAA Window** · `vaaa-window` |
-| AP 僅使用本地觀測 | **VAAA Practical** · `vaaa-practical` | **VAAA Window Practical** · `vaaa-window-practical` |
+## 核心文件導覽
 
-即使取得理想資訊，下一個封包何時產生仍需要預測。實際 AP 收到上行封包時，封包可能已在遠端等待一段時間。Practical 系列用上行接收和下行送入本地 MAC 的時間來估計。小型 UDP 封包也可能是遊戲流量。目前結果來自 ns-3 模擬，尚未在真實設備上驗證。
+| 文件 | 說明 |
+| --- | --- |
+| [docs/algorithm.md](docs/algorithm.md) | 全部演算法說明：`No-Agg`、`Always-Agg`、原論文 Method #1–#4、`Four-Delay`，以及 `VAAA` 四種變體與 MAC 層空中時間 patch 細節 |
+| [docs/experiment.md](docs/experiment.md) | 完整實驗設定、統計口徑與結果（階段一實驗 A/B、階段二 S1–S4、階段三只控 AP 抖動與精簡版實驗 B），含 Fig. 1–10 |
+| [results/README.md](results/README.md) | 驗證過的 CSV 實驗數據集、版本釋出紀錄（`c10c8b657524` 與 `20545bf132e6`）與指標定義 |
 
-[理想資訊版本](lib/vaaa.cc) · [AP 觀測](lib/local-vaaa.cc) · [本地決策](lib/local-policy.h) · [時間窗估計](lib/arrival-window.h)
+## 實驗總覽
 
-## 如何閱讀結果
+Wi-Fi A-MPDU 訊框聚合把多個小封包打包一次傳送，可大幅提升大檔下載（TCP）吞吐量，但過長的聚合封包會卡住即時語音（VoIP），使其超過 4 ms 延遲預算。本專題分三個階段系統性評估這項取捨：
 
-語音封包延遲超過 **4 ms** 或觀測結束時仍未收到，都算未達標。每組使用 RngRun 6–10。下表來自修正靜音判斷前的五方法實驗 `c10c8b657524`。以 S2a 為例，語音具有優先權，說話期間每個封包的發送時間可偏移 ±3 ms。
+1. **階段一：原論文基準重現（`cc/sweet-spot-paper.cc`）**：重現論文的單 AP 時間序列（實驗 A，180 秒）與 16 AP 多人擴展性（實驗 B，$N = 4..20$），在統一環境下對照 `No-Agg`、`Always-Agg`、`Method #1`、`Method #2`、`Four-Delay` 與 `VAAA`。
+2. **階段二：生活化 Wi-Fi 場景（`cc/wifi-realistic-scenarios.cc`）**：於套用 `runtime/ns-3.48.patch` 的 ns-3.48 測試五種日常情境（`RngRun = 1–5`）：
+   - `s1`（居家客廳）：雙向滿載 TCP、語音（`AC_VO`）、4K 串流與無 QoS 遊戲混合負載，並比較只控 AP 與雙向控制消融。
+   - `s2a` / `s2b`（單裝置多工）：嚴格隔離 Wi-Fi EDCA QoS（`AC_VO` 優先權 vs. 無 QoS 共用 `FIFO` 觸發 Bufferbloat）。
+   - `s3`（辦公室走廊漫遊）：雙 AP 非重疊頻道（Ch 36 / Ch 149）經 L2 Bridge 漫遊換手。
+   - `s4`（公寓鄰居同頻 OBSS）：鄰居不受控 AP 共用 Ch 36 搶佔通道。
+3. **階段三：實務部署延伸（`tools/extension.py`、`tools/five_methods.py`）**：在嚴格 **只控 AP（`controlStas=0`）** 條件下完成五種方法共 650 筆對照（525 筆核心 + 125 筆 16-AP 實驗 B `B4`–`B20`），涵蓋含說話／靜音停頓與 ±0/±1/±3 ms 抖動的語音模型（`RngRun = 6–10`）與五次觀測靜音防誤判修正（`20545bf132e6`）。
 
-| 方法 | 未達標率 ↓ | TCP 吞吐量 Mbps ↑ |
-|---|---:|---:|
-| VAAA | 25.86% | 58.89 |
-| VAAA Window | 3.27% | 51.08 |
-| VAAA Practical | 13.78% | 52.11 |
-| VAAA Window Practical | 2.64% | 48.87 |
-| Four-Delay | 34.80% | 58.73 |
+## 核心結論摘要
 
-使用時間窗後，理想資訊下的未達標率從 25.86% 降至 3.27%，本地觀測下則從 13.78% 降至 2.64%，兩者都犧牲部分 TCP 吞吐量。後續的靜音判斷修正沒有改變 S2a 的 Window Practical 結果。在沒有語音優先權的 S2b，同樣抖動下未達標率為 54.67%。[完整 21 組比較](results/README.md)
+- **週期性位元組上限控制器（`Method #1`、`Method #2`、`Four-Delay`）**：不需修改 ns-3 核心。在階段一實驗 B 中可保留 85%–86% 滿載吞吐並將語音延遲砍半；`Four-Delay` 的 A-MPDU 震盪度比 `Method #2` 降低 85% 以上，但所有 0.25 秒週期性演算法在 `s1`、`s2a`、`s3` 的語音 P95 仍落在 7–9 ms，且在鄰居干擾（`s4`）下容易鎖死在 `1,600 B`。
+- **逐包空中時間截斷（`VAAA` 家族）**：透過 `runtime/ns-3.48.patch` 在每次組裝 `AC_BE`/`AC_BK` A-MPDU 時直接限制空中時間（奈秒）。在具 QoS 的雙向控制場景（`s1`、`s2a`、`s3`）可將語音 P95 壓至 1.4–1.7 ms（0%–0.5% 超時）並維持 97%–99% 吞吐量，在 `s2b` 與 `s4` 亦避開吞吐崩盤。
+- **只控 AP 與語音抖動韌性**：僅靠單次間隔預測的原版 `VAAA` 在 ±3 ms 語音抖動下會明顯退化（`s2a` 未達標率升至 25.86%）。結合 AP 本機被動感測、16 筆到達時間窗與五次觀測靜音保護的 `VAAA-Window-Practical`（修正版 `20545bf132e6`）在 `s1`（13.6%–15.3%）、`s2a` ±3 ms（2.64%）、實驗 A（23.30%）及全部五種 `B-focused` 負載（10.94%–33.27%）均達成最低 4 ms 未達標率，相較 `VAAA-Practical` 犧牲部分 TCP 吞吐量，同時在吞吐量與未達標率上皆穩定優於 `Four-Delay`。
+- **適用邊界**：無 QoS 的單一 FIFO 佇列（`s2b`）與強同頻鄰居干擾（`s4`）屬單一 AP 聚合控制的物理極限，無法單靠調整聚合達成 4 ms 語音目標。
 
-- [原始核心實驗](results/core-c10c8b657524/summary.csv) 包含四種 VAAA 和 Four-Delay。[修正後比較](results/refined-20545bf132e6/summary.csv) 使用新版 Window Practical 搭配兩組既有對照。[最新五方法比較](results/five-method/README.md)已納入兩種修正後的 Window，涵蓋 525 筆核心實驗與 125 筆 B 實驗。
-- [精簡版 B 的 75 筆實驗](results/refined-20545bf132e6/B-focused/README.md)已完成。五種負載下，Window Practical 的平均語音未達標率均最低。B20 的未達標率為 33.27%，TCP 吞吐量為 298.75 Mbps，低於 Practical 的 330.12 Mbps，高於 Four-Delay 的 263.36 Mbps。
-- 在 ns-3.48 根目錄執行 `python3 scratch/wifi-sweet-spot/tools/extension.py 1 --scope B-focused` 可預覽第 1 位組員的 15 個案例。[執行與彙整指南](docs/extension-zh.md)
+## 程式執行與重現說明
 
-## 先前的工作
+以下所有 ns-3 指令皆從 **ns-3 根目錄** 執行（假設本專案位於 `scratch/wifi-sweet-spot/`）。模擬器原始輸出會寫入 `out/wifi-sweet-spot/`（不進 Git）；報告與圖表所用的精簡驗證數據則整理存放在 `results/`。
 
-<a id="paired"></a>
+### 1. 環境需求與 MAC Patch 編譯
 
-**Four-Delay** 是我們先前報告過的方法。它使用最近四次延遲觀測來調整聚合位元組上限，本次作為對照。[Four-Delay 實驗](docs/DELAY_HISTORY_STUDY.md) · [研究歷程與簡報](docs/research-progression.md#zh)
+- **系統需求**：[ns-3.48](https://www.nsnam.org/)、`bash`（執行 `sh/` 批次腳本與 `run.sh`）與 `Python 3`（`tools/` 執行器僅需標準函式庫；`plot.py` 繪圖需 `matplotlib`、`numpy`、`pandas`）。
+- 週期性演算法（`noagg`、`always`、`m1`、`m1-orig`、`m2`、`four-delay`）可直接於原版 ns-3.48 編譯執行。
+- `VAAA` 家族（`vaaa`、`vaaa-window`、`vaaa-practical`、`vaaa-window-practical`）須先於 ns-3.48 套用 [runtime/ns-3.48.patch](runtime/ns-3.48.patch) 以啟用 MAC 層逐包空中時間回呼：
 
-<a id="paper"></a>
-<a id="standalone"></a>
+```bash
+# 於 ns-3.48 根目錄執行（跑 VAAA 系列時必要）
+git apply scratch/wifi-sweet-spot/runtime/ns-3.48.patch
 
-**原論文重現** 涵蓋不聚合、最大聚合、M1 和 M2。[重現指令與圖表](docs/reproduction/README.zh-TW.md) · [重現報告](docs/reproduce_report.md) · [舊版程式](legacy/README.md)
+# 設定與編譯（跑正式實驗建議使用 optimized）
+./ns3 configure --build-profile=optimized
+./ns3 build sweet-spot-paper wifi-realistic-scenarios
+```
 
-使用原始研究時請引用 Saldana 等人發表於 IEEE Communications Letters 的 [Finding the Sweet Spot for Frame Aggregation in 802.11 WLANs](https://doi.org/10.1109/LCOMM.2020.3044231)（2021）。[作者手稿](docs/reproduction/LCOMM3044231_authors_version.pdf)
+### 2. 單次模擬執行
+
+```bash
+# 快速煙霧測試（於套用 patch 的 ns-3.48 根目錄）
+bash scratch/wifi-sweet-spot/run.sh
+
+# 階段一：原論文實驗 A（單 AP，180 秒）
+./ns3 run "sweet-spot-paper --algo=vaaa --RngRun=2"
+
+# 階段二：生活化場景（s1, s2a, s2b, s3, s4）
+# 支援 --algo：noagg | always | m1 | m1-orig | m2 | four-delay | vaaa | vaaa-window | vaaa-practical | vaaa-window-practical
+./ns3 run "wifi-realistic-scenarios --scenario=s1 --algo=vaaa --controlStas=1 --RngRun=1"
+./ns3 run "wifi-realistic-scenarios --scenario=s2a --algo=vaaa-window-practical --controlStas=0 --RngRun=6"
+```
+
+### 3. 批次實驗執行
+
+```bash
+# 階段一：實驗 A（seed 2）與實驗 B（16 APs，N=4..20）
+bash scratch/wifi-sweet-spot/sh/exp1.sh
+bash scratch/wifi-sweet-spot/sh/exp2.sh test411 test412 test431 test521
+
+# 階段二：生活化場景批次
+bash scratch/wifi-sweet-spot/sh/exp_realistic.sh
+
+# 階段三：AP-only 語音抖動與精簡版實驗 B（組員 1..5）
+python3 scratch/wifi-sweet-spot/tools/extension.py 1 --scope core        # 預覽核心分組
+python3 scratch/wifi-sweet-spot/tools/extension.py 1 --scope B-focused   # 預覽 Focused B 分組
+```
+
+### 4. 繪圖重現（`plot.py`）
+
+所有圖表統一由 `plot.py` 產生（需 Python 3 與 `matplotlib`、`numpy`、`pandas`）。預設直接讀取 `results/` 並輸出 Fig. 1–10 與各場景獨立 TCP 圖到 `out/figures/`（若要覆寫報告圖表可加上 `--output-dir docs/figures` 或手動複製）：
+
+```bash
+# 從整理後的 results/ 一鍵重畫全部圖表（Fig. 1–10 + fig_s*_tcp.png）
+python3 scratch/wifi-sweet-spot/plot.py all
+
+# 亦可單獨執行各子命令，並指向自己跑完的 out/wifi-sweet-spot/ 原始輸出
+python3 scratch/wifi-sweet-spot/plot.py exp1 --input-dir out/wifi-sweet-spot/vaaa_study_core/exp1
+python3 scratch/wifi-sweet-spot/plot.py exp2 --input-dir out/wifi-sweet-spot/exp2
+python3 scratch/wifi-sweet-spot/plot.py realistic --input-dir out/wifi-sweet-spot/vaaa_study_core/realistic
+python3 scratch/wifi-sweet-spot/plot.py extension --core-csv out/wifi-sweet-spot/task/core-runs.csv
+```
+
+## 引用原論文
+
+使用原始基準實驗或框架時，請引用原作者論文：
+
+> J. Saldana, J. Fernandez-Navajas, J. Ruiz-Mas, and E. Viruete, "Finding the Sweet Spot for Frame Aggregation in 802.11 WLANs," *IEEE Communications Letters*, vol. 25, no. 3, pp. 1030–1034, Mar. 2021, doi: [10.1109/LCOMM.2020.3044231](https://doi.org/10.1109/LCOMM.2020.3044231).

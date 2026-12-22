@@ -1,0 +1,112 @@
+{
+  "git_commit": "ccab8ddf0c59fb175698535f393baab61a91f543",
+  "scenario": "s2b",
+  "algo": "m2-double",
+  "rng_run": 5,
+  "control_stas": true,
+  "reset_on_handoff": true,
+  "sim_time_s": 45.0,
+  "warmup_s": 5.0,
+  "tx_power_dbm": 16.0,
+  "handoff_count": 0,
+  "tcp": {
+    "total_mbps": 21.9771,
+    "down_mbps": 21.9771,
+    "up_mbps": 0.0,
+    "neighbor_mbps": 0.0
+  },
+  "ampdu": {
+    "scope": "all_controlled_aps",
+    "samples": 162,
+    "mean_bytes": 1600.0,
+    "oscillation_bytes": 0.0,
+    "min_ratio_pct": 100.0
+  },
+  "chunks_4k": {
+    "total": 0,
+    "on_time": 0,
+    "rebuffer_free_pct": 0.0,
+    "mean_duration_s": 0.0
+  },
+  "udp_aggregates": {
+    "voip_all": {
+      "rx_packets": 8010,
+      "expected_packets": 8010,
+      "loss_rate_pct": 0.0,
+      "mean_delay_ms": 46.9868,
+      "p95_delay_ms": 95.1481,
+      "p99_delay_ms": 96.3378,
+      "jitter_ms": 1.5289,
+      "over_4ms_pct": 50.437,
+      "over_30ms_pct": 50.0624
+    },
+    "voip_down_all": {
+      "rx_packets": 4010,
+      "expected_packets": 4010,
+      "loss_rate_pct": 0.0,
+      "mean_delay_ms": 92.399,
+      "p95_delay_ms": 95.6937,
+      "p99_delay_ms": 96.8171,
+      "jitter_ms": 2.5946,
+      "over_4ms_pct": 100.0,
+      "over_30ms_pct": 100.0
+    },
+    "voip_up_all": {
+      "rx_packets": 4000,
+      "expected_packets": 4000,
+      "loss_rate_pct": 0.0,
+      "mean_delay_ms": 1.4611,
+      "p95_delay_ms": 2.2567,
+      "p99_delay_ms": 3.5034,
+      "jitter_ms": 0.4605,
+      "over_4ms_pct": 0.75,
+      "over_30ms_pct": 0.0
+    }
+  },
+  "udp_flows": {
+    "sta0_voip_down": {
+      "rx_packets": 2005,
+      "expected_packets": 2005,
+      "loss_rate_pct": 0.0,
+      "mean_delay_ms": 92.5662,
+      "p95_delay_ms": 95.7109,
+      "p99_delay_ms": 96.8185,
+      "jitter_ms": 2.3489,
+      "over_4ms_pct": 100.0,
+      "over_30ms_pct": 100.0
+    },
+    "sta0_voip_up": {
+      "rx_packets": 2000,
+      "expected_packets": 2000,
+      "loss_rate_pct": 0.0,
+      "mean_delay_ms": 1.4872,
+      "p95_delay_ms": 2.3177,
+      "p99_delay_ms": 3.8808,
+      "jitter_ms": 0.5068,
+      "over_4ms_pct": 1.0,
+      "over_30ms_pct": 0.0
+    },
+    "sta1_voip_down": {
+      "rx_packets": 2005,
+      "expected_packets": 2005,
+      "loss_rate_pct": 0.0,
+      "mean_delay_ms": 92.2319,
+      "p95_delay_ms": 95.6822,
+      "p99_delay_ms": 96.7873,
+      "jitter_ms": 2.8402,
+      "over_4ms_pct": 100.0,
+      "over_30ms_pct": 100.0
+    },
+    "sta1_voip_up": {
+      "rx_packets": 2000,
+      "expected_packets": 2000,
+      "loss_rate_pct": 0.0,
+      "mean_delay_ms": 1.435,
+      "p95_delay_ms": 2.2104,
+      "p99_delay_ms": 3.1163,
+      "jitter_ms": 0.4142,
+      "over_4ms_pct": 0.5,
+      "over_30ms_pct": 0.0
+    }
+  }
+}

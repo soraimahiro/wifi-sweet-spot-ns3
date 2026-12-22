@@ -70,7 +70,7 @@ echo "finished $(date +%T)"
 # /opt/venv (UV_PROJECT_ENVIRONMENT) inside the dev container
 for seed in $SEEDS; do
   if [ "$seed" = 2 ]; then
-    uv run --project scratch/lab python scratch/wifi-sweet-spot/plot_fig2.py
+    uv run --project scratch/lab python scratch/wifi-sweet-spot/plot.py exp1 --input-dir out/wifi-sweet-spot/exp1 --output-dir out/wifi-sweet-spot/figures
   fi
 done
 if [ $(echo $SEEDS | wc -w) -gt 1 ]; then
