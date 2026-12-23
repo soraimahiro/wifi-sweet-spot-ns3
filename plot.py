@@ -140,7 +140,7 @@ def run_exp1(input_dir: Path, output_dir: Path, seed: int = 2) -> None:
             items.append((kpi, title))
     # Fallback for standalone sh/exp1.sh layout (fig2a_seed-2_KPIs.txt, etc.)
     if not items:
-        for name, title in [("fig2a", "(a) No-Agg"), ("fig2b", "(b) Always-Agg"), ("fig2c", "(c) Method #1"), ("fig2d", "(d) Method #2")]:
+        for name, title in [("fig2a", "(a) No-Agg"), ("fig2b", "(b) Always-Agg"), ("fig2c", "(c) Method #1"), ("fig2d", "(d) Four-Delay")]:
             kpi = input_dir / f"{name}_seed-{seed}_KPIs.txt"
             if kpi.is_file():
                 items.append((kpi, title))
@@ -248,10 +248,12 @@ def run_exp2(exp2_dir: Path, b_focused_csv: Path | None, output_dir: Path) -> No
     nrows = 2 if has_b else 1
     fig, axes = plt.subplots(nrows, 2, figsize=(12.2, 4.6 * nrows), squeeze=False)
 
-    # Top row: Phase 1 paper baseline (unpatched ns-3.48, 3 seeds)
+    # Keep the stock comparison separate from the CCA-only retries.
     ax_lat, ax_thr = axes[0, 0], axes[0, 1]
     for preset, by_n in loaded.items():
         label, color, marker = EXP2_PRESETS[preset]
+        if preset == "test411" and {n: len(v) for n, v in by_n.items()} == {4: 3, 8: 3, 12: 3, 16: 2, 20: 2}:
+            label += " (2 seeds at 16, 20)"
         ns = sorted(by_n.keys())
         lat_m = [float(np.mean([v[0] for v in by_n[n]])) for n in ns]
         lat_e = [ci95_t([v[0] for v in by_n[n]]) for n in ns]
@@ -261,7 +263,7 @@ def run_exp2(exp2_dir: Path, b_focused_csv: Path | None, output_dir: Path) -> No
         ax_thr.errorbar(ns, thr_m, yerr=thr_e, label=label, color=color, marker=marker, linewidth=1.8, capsize=3)
 
     ax_lat.axhline(4.0, color="gray", linestyle="--", linewidth=1.2, label="Latency budget (4 ms)")
-    ax_lat.set_title("(a) Phase 1 Baseline: VoIP Average Delay (3 seeds, unpatched ns-3.48)")
+    ax_lat.set_title("(a) Phase 1 Baseline: VoIP Average Delay (stock ns-3.48)")
     ax_lat.set_xlabel("Concurrent Users per Traffic Type (N)")
     ax_lat.set_ylabel("VoIP Average Delay (ms)")
     ax_lat.set_xticks([4, 8, 12, 16, 20])

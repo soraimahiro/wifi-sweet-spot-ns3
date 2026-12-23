@@ -25,6 +25,8 @@ def select_cases(members,scope):
     plan=[c for member in members for c in cases(member)]
     if scope=='all':
         return plan
+    if scope=='report':
+        return [c for c in plan if not c[0].startswith('B') or c[0] in FOCUSED_LOADS]
     if scope=='B-focused':
         return [c for c in plan if c[0] in FOCUSED_LOADS and c[2] in FOCUSED_METHODS]
     if scope not in ('core','B'):
@@ -56,6 +58,10 @@ def simulation_id():
 
 def release():
     key=simulation_id()
+    # 9202370 changed just the post-run plot command in sh/exp1.sh.
+    # Accept that exact input set, keeping future simulation changes distinct.
+    if key=='3824c995aa82ffb8afd243e726fb045d1e10c5f394e6d20d36f70956219c39e1':
+        return '20545bf132e67f670c30e0c997dcfbdb1dc679a49a7007eb09d6b759876e021d'
     return LEGACY_RELEASE if key==LEGACY_INPUTS else key
 
 def argv(c,rev):
@@ -237,11 +243,15 @@ def table(path,rows):
 
 def checked(root,plan,rev):
     seen={}
+    positions={}
     results=[]
     for c in plan:
         data=verify(root/tag(c),c,rev)
         k=c[0],c[1],c[-1]
         require(seen.setdefault(k,data['tx_hash'])==data['tx_hash'],'Source traffic mismatch '+tag(c))
+        if c[0].startswith('B'):
+            pos=initial_positions(root/tag(c),int(c[0][1:]))
+            require(positions.setdefault(k,pos)==pos,'Initial positions mismatch '+tag(c))
         results.append(data)
     return results
 
@@ -249,8 +259,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('member',choices=['1','2','3','4','5','collect'])
     p.add_argument('--out',type=Path,default=Path('out/vaaa-extension'))
-    p.add_argument('--scope',choices=['core','B-focused','B','all'],default='core',
-                   help='B-focused selects the two practical variants and Four-Delay at N=4,8,12,16,20')
+    p.add_argument('--scope',choices=['core','B-focused','B','report','all'],default='core',
+                   help='report covers core and five loads with all five methods. B-focused covers only the three local comparisons at those loads.')
     p.add_argument('--jobs',type=int,default=2)
     a=p.add_mutually_exclusive_group()
     for key in ['run','check','pack','recover-b']:a.add_argument('--'+key,action='store_true')

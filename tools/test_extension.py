@@ -5,6 +5,15 @@ from unittest.mock import patch
 import extension as e
 
 class Study(unittest.TestCase):
+    def test_report_scope(self):
+        members=range(1,6)
+        report=e.select_cases(members,'report')
+        self.assertEqual(len(report),650)
+        self.assertEqual(set(report),set(e.select_cases(members,'core')) |
+                         {c for c in e.select_cases(members,'B') if c[0] in e.FOCUSED_LOADS})
+        for member in members:
+            self.assertEqual(len(e.select_cases([member],'report')),130)
+
     def test_window_release(self):
         refined='20545bf132e67f670c30e0c997dcfbdb1dc679a49a7007eb09d6b759876e021d'
         self.assertEqual(e.release(),refined)
@@ -124,6 +133,8 @@ class Study(unittest.TestCase):
                         emit(base+'_native_cohort_stats.json',dict(valid=True,stop_ns=(181 if sc=='A' else 61)*10**9))
                         (d/'run_average.txt').write_text('Total TCP download throughput [bps] 1234567\n')
                         for suf in ['KPIs.txt','native_tcp_endpoints.csv']:(d/(base+'_'+suf)).write_text('fixture')
+                        (d/'run_paper_positions.txt').write_text('header\n'+''.join(
+                            f'1.25 {i} 10000 10 20\n' for i in range(2*k)))
                         (d/(base+'_native_cohort_tx.csv')).write_text('flow_id,attempt_id,physical_tx_ns,in_complete_deadline_cohort,first_rx_ns\n'+''.join(f'{i},{i},1000000000,1,1004000001\n' for i in range(k)))
                     if m in ('vaaa','vaaa-window'):
                         emit(base+'_vaaa.json',dict(controller=m,builds=1,limited_builds=1,voice_creations=k,failures=0))
@@ -148,6 +159,8 @@ class Study(unittest.TestCase):
             with (root/'B-focused-runs.csv').open() as f:self.assertEqual(len(list(csv.DictReader(f))),75)
             cli('collect','--scope','core')
             with (root/'core-runs.csv').open() as f:self.assertEqual(len(list(csv.DictReader(f))),525)
+            cli('collect','--scope','report')
+            with (root/'report-runs.csv').open() as f:self.assertEqual(len(list(csv.DictReader(f))),650)
             cli('collect','--scope','all')
             with (root/'all-runs.csv').open() as f:self.assertEqual(len(list(csv.DictReader(f))),800)
             e.run(d,c,rev)

@@ -32,72 +32,87 @@ Wi-Fi A-MPDU 訊框聚合把多個小封包打包一次傳送，可大幅提升�
 
 - **週期性位元組上限控制器（`Method #1`、`Method #2`、`Four-Delay`）**：不需修改 ns-3 核心。在階段一實驗 B 中可保留 85%–86% 滿載吞吐並將語音延遲砍半；`Four-Delay` 的 A-MPDU 震盪度比 `Method #2` 降低 85% 以上，但所有 0.25 秒週期性演算法在 `s1`、`s2a`、`s3` 的語音 P95 仍落在 7–9 ms，且在鄰居干擾（`s4`）下容易鎖死在 `1,600 B`。
 - **逐包空中時間截斷（`VAAA` 家族）**：透過 `runtime/ns-3.48.patch` 在每次組裝 `AC_BE`/`AC_BK` A-MPDU 時直接限制空中時間（奈秒）。在具 QoS 的雙向控制場景（`s1`、`s2a`、`s3`）可將語音 P95 壓至 1.4–1.7 ms（0%–0.5% 超時）並維持 97%–99% 吞吐量，在 `s2b` 與 `s4` 亦避開吞吐崩盤。
-- **只控 AP 與語音抖動韌性**：僅靠單次間隔預測的原版 `VAAA` 在 ±3 ms 語音抖動下會明顯退化（`s2a` 未達標率升至 25.86%）。結合 AP 本機被動感測、16 筆到達時間窗與五次觀測靜音保護的 `VAAA-Window-Practical`（修正版 `20545bf132e6`）在 `s1`（13.6%–15.3%）、`s2a` ±3 ms（2.64%）、實驗 A（23.30%）及全部五種 `B-focused` 負載（10.94%–33.27%）均達成最低 4 ms 未達標率，相較 `VAAA-Practical` 犧牲部分 TCP 吞吐量，同時在吞吐量與未達標率上皆穩定優於 `Four-Delay`。
+- **只控 AP**：在兩種實用版和 Four-Delay 之間，Window Practical 在 A（23.30%）與 B 五種負載（10.94%–33.27%）的平均未達標率最低。兩種理想資訊方法在 A 和 B 都更低。在 S2a ±3 ms 時，Window Practical 則是五種方法中最低（2.64%）。
 - **適用邊界**：無 QoS 的單一 FIFO 佇列（`s2b`）與強同頻鄰居干擾（`s4`）屬單一 AP 聚合控制的物理極限，無法單靠調整聚合達成 4 ms 語音目標。
 
 ## 程式執行與重現說明
 
-以下所有 ns-3 指令皆從 **ns-3 根目錄** 執行（假設本專案位於 `scratch/wifi-sweet-spot/`）。模擬器原始輸出會寫入 `out/wifi-sweet-spot/`（不進 Git）；報告與圖表所用的精簡驗證數據則整理存放在 `results/`。
+### 1. 直接重畫報告圖表
 
-### 1. 環境需求與 MAC Patch 編譯
-
-- **系統需求**：[ns-3.48](https://www.nsnam.org/)、`bash`（執行 `sh/` 批次腳本與 `run.sh`）與 `Python 3`（`tools/` 執行器僅需標準函式庫；`plot.py` 繪圖需 `matplotlib`、`numpy`、`pandas`）。
-- 週期性演算法（`noagg`、`always`、`m1`、`m1-orig`、`m2`、`four-delay`）可直接於原版 ns-3.48 編譯執行。
-- `VAAA` 家族（`vaaa`、`vaaa-window`、`vaaa-practical`、`vaaa-window-practical`）須先於 ns-3.48 套用 [runtime/ns-3.48.patch](runtime/ns-3.48.patch) 以啟用 MAC 層逐包空中時間回呼：
+在本專案根目錄使用 Python 3.10 以上版本的虛擬環境執行以下指令。
 
 ```bash
-# 於 ns-3.48 根目錄執行（跑 VAAA 系列時必要）
-git apply scratch/wifi-sweet-spot/runtime/ns-3.48.patch
+python3 -m pip install matplotlib numpy pandas
+python3 plot.py all
+```
 
-# 設定與編譯（跑正式實驗建議使用 optimized）
+指令讀取已提交的資料，將 15 張 PNG 寫入本專案的 `out/figures/`，不會啟動模擬。更新報告時才使用 `python3 plot.py all --output-dir docs/figures`。
+
+### 2. 第一階段 B（原版 ns-3.48）
+
+使用 Linux 或 WSL，安裝 Bash、Git 與 [ns-3.48](https://www.nsnam.org/) 編譯所需工具。以下模擬指令都從 ns-3 根目錄執行，將本 Git 專案放在 `scratch/wifi-sweet-spot`。建議分開存放原版和套用修補程式的版本，或先完成原版 B。請使用新的輸出目錄。
+
+```bash
+repo=scratch/wifi-sweet-spot
 ./ns3 configure --build-profile=optimized
-./ns3 build sweet-spot-paper wifi-realistic-scenarios
+USERS="4 8 12 16 20" SEEDS="1 2 3" JOBS=4 \
+  bash "$repo/sh/exp2.sh" test411 test412 test431 test521 test_four_delay
 ```
 
-### 2. 單次模擬執行
+共排定 75 筆。檢查 `out/wifi-sweet-spot/exp2/` 的各筆日誌及平均值檔案內的負載與種子配對。腳本結束不代表每筆都成功。兩筆案例使用[單獨的 CCA 修補程式重跑](results/README.md#no-agg-retries)後完成，另行列出。原版兩筆失敗案例詳見[實驗報告](docs/experiment.md#32-experiment-b-16-ap-multi-user-scaling-60-s-3-seeds)。
+
+### 3. 套用修補程式與簡短展示
+
+對乾淨的 ns-3.48 套用一次修補程式，啟用 VAAA 傳輸時間限制。
 
 ```bash
-# 快速煙霧測試（於套用 patch 的 ns-3.48 根目錄）
-bash scratch/wifi-sweet-spot/run.sh
-
-# 階段一：原論文實驗 A（單 AP，180 秒）
-./ns3 run "sweet-spot-paper --algo=vaaa --RngRun=2"
-
-# 階段二：生活化場景（s1, s2a, s2b, s3, s4）
-# 支援 --algo：noagg | always | m1 | m1-orig | m2 | four-delay | vaaa | vaaa-window | vaaa-practical | vaaa-window-practical
-./ns3 run "wifi-realistic-scenarios --scenario=s1 --algo=vaaa --controlStas=1 --RngRun=1"
-./ns3 run "wifi-realistic-scenarios --scenario=s2a --algo=vaaa-window-practical --controlStas=0 --RngRun=6"
+repo=scratch/wifi-sweet-spot
+git apply --check "$repo/runtime/ns-3.48.patch"
+git apply "$repo/runtime/ns-3.48.patch"
+./ns3 configure --build-profile=optimized
+./ns3 build scratch/wifi-sweet-spot/cc/sweet-spot-paper.cc
+./ns3 build scratch/wifi-sweet-spot/cc/wifi-realistic-scenarios.cc
 ```
 
-### 3. 批次實驗執行
+展示原版 VAAA 的連續語音案例時，執行以下指令。
 
 ```bash
-# 階段一：實驗 A（seed 2）與實驗 B（16 APs，N=4..20）
-bash scratch/wifi-sweet-spot/sh/exp1.sh
-bash scratch/wifi-sweet-spot/sh/exp2.sh test411 test412 test431 test521
-
-# 階段二：生活化場景批次
-bash scratch/wifi-sweet-spot/sh/exp_realistic.sh
-
-# 階段三：AP-only 語音抖動與精簡版實驗 B（組員 1..5）
-python3 scratch/wifi-sweet-spot/tools/extension.py 1 --scope core        # 預覽核心分組
-python3 scratch/wifi-sweet-spot/tools/extension.py 1 --scope B-focused   # 預覽 Focused B 分組
+bash "$repo/run.sh"
 ```
 
-### 4. 繪圖重現（`plot.py`）
+此測試模擬 10 秒，輸出獨立存放在 `out/vaaa-smoke/`。可展示[傳輸時間決策程式](lib/vaaa.cc#L120)和控制器紀錄。此筆不列入報告。
 
-所有圖表統一由 `plot.py` 產生（需 Python 3 與 `matplotlib`、`numpy`、`pandas`）。預設直接讀取 `results/` 並輸出 Fig. 1–10 與各場景獨立 TCP 圖到 `out/figures/`（若要覆寫報告圖表可加上 `--output-dir docs/figures` 或手動複製）：
+### 4. 第一階段 A 與第二階段（修補版）
+
+A 使用種子 2 執行八種設定，圖 1 選取其中六種。S 系列共 235 筆，包含控制端與換手消融實驗。彙整完成前維持同一 Git 版本。
 
 ```bash
-# 從整理後的 results/ 一鍵重畫全部圖表（Fig. 1–10 + fig_s*_tcp.png）
-python3 scratch/wifi-sweet-spot/plot.py all
-
-# 亦可單獨執行各子命令，並指向自己跑完的 out/wifi-sweet-spot/ 原始輸出
-python3 scratch/wifi-sweet-spot/plot.py exp1 --input-dir out/wifi-sweet-spot/vaaa_study_core/exp1
-python3 scratch/wifi-sweet-spot/plot.py exp2 --input-dir out/wifi-sweet-spot/exp2
-python3 scratch/wifi-sweet-spot/plot.py realistic --input-dir out/wifi-sweet-spot/vaaa_study_core/realistic
-python3 scratch/wifi-sweet-spot/plot.py extension --core-csv out/wifi-sweet-spot/task/core-runs.csv
+python3 "$repo/tools/vaaa_study.py" 2 --scenarios A --run
+python3 "$repo/plot.py" exp1 --input-dir out/vaaa-study
+scenarios=s1,s2a,s2b,s3,s4
+for member in 1 2 3 4 5; do
+  python3 "$repo/tools/vaaa_study.py" "$member" --scenarios "$scenarios" --run || break
+done
+python3 "$repo/tools/vaaa_study.py" collect --scenarios "$scenarios"
+python3 "$repo/plot.py" realistic --input-dir out/vaaa-study/realistic
 ```
+
+### 5. 第三階段（修補版）
+
+第一行預覽組員 1 的工作。迴圈執行五組，每組 130 筆，RngRun 6–10。若使用五台電腦，每台執行一組，收齊同一版本的案例資料夾後再彙整。
+
+```bash
+python3 "$repo/tools/extension.py" 1 --scope report
+for member in 1 2 3 4 5; do
+  python3 "$repo/tools/extension.py" "$member" --scope report --run || break
+done
+python3 "$repo/tools/extension.py" collect --scope report
+csv=out/vaaa-extension/20545bf132e6/report-runs.csv
+python3 "$repo/plot.py" extension --core-csv "$csv"
+python3 "$repo/plot.py" exp2 --b-focused-csv "$csv"
+```
+
+`report` 涵蓋核心 525 筆與 B 的 125 筆。`B-focused` 僅涵蓋三種方法的 75 筆。重新執行時全部使用目前版本；已發表的比較沿用部分原始核心對照資料，詳見[資料說明](results/README.md)。最後一行預設使用已提交的第一階段 B 資料。如需改用自行執行的結果，請加上 `--input-dir out/wifi-sweet-spot/exp2`。
 
 ## 引用原論文
 

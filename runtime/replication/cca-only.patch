@@ -1,0 +1,8 @@
+--- a/src/wifi/model/phy-entity.cc
++++ b/src/wifi/model/phy-entity.cc
+@@ -1345,4 +1345,4 @@
+-    if (m_wifiPhy->IsStateCcaBusy())
++    if (m_wifiPhy->IsStateCcaBusy() && !m_wifiPhy->m_currentEvent)
+     {
+         NS_LOG_DEBUG("Update CCA indication to IDLE");
+         m_state->SwitchMaybeToCcaBusy(Seconds(0), WIFI_CHANLIST_PRIMARY, {});

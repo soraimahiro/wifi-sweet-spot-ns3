@@ -24,7 +24,7 @@ For detailed controller rules and mathematical definitions, see [algorithm.md](a
 
 ## 2. Simulation Environment and Control Variables
 
-- **Runtime**: All experiments run on ns-3.48 (`optimized`). Phase 1 Experiment A, Phase 2 (`s1`–`s4`, 275 core runs across 8 algorithms), and Phase 3 (650 five-method AP-only runs: 525 core + 125 Experiment B) use ns-3.48 patched with [runtime/ns-3.48.patch](../runtime/ns-3.48.patch). Phase 1 Experiment B (73 runs) uses unpatched ns-3.48.
+- **Runtime**: All experiments run on ns-3.48 (`optimized`). Phase 1 Experiment A, Phase 2 (`s1`–`s4`, 235 runs across 8 algorithm settings), and Phase 3 (650 five-method AP-only runs: 525 core + 125 Experiment B) use ns-3.48 patched with [runtime/ns-3.48.patch](../runtime/ns-3.48.patch). Phase 1 Experiment B (73 runs) uses unpatched ns-3.48.
 - **Phase 2 Unified Radio & Network Controls**:
   - PHY/MAC: IEEE 802.11ac, 5 GHz, 20 MHz, 1 spatial stream, `SpectrumWifiPhy`, `LogDistance` ($\gamma = 3.0$), `IdealWifiManager`. Transmit power is `16 dBm` by default; `s3` is calibrated to `8.5 dBm` with `RxSensitivity = -84 dBm`.
   - Transport & Queues: `TcpCubic` (MSS 1448 B), wired backbone `1 Gbps / 1 ms` (`s3` traverses a 10 Gbps CSMA bridge before the 1 Gbps / 1 ms link), `WifiMacQueue` fixed at `500p / 500ms`, and `0–20 ms` random start offset per UDP flow.
@@ -63,7 +63,7 @@ Fig. 1 confirms this behavior: `Method #1`, `Method #2`, and `Four-Delay` all pu
 ### 3.2 Experiment B: 16-AP Multi-User Scaling (60 s, 3 seeds)
 
 - **Goal**: Reproduce the paper's multi-user scalability sweep and verify whether periodic controllers maintain latency and aggregate throughput as load grows.
-- **Setup & Metrics**: 16 APs in a 4×4 grid (50 m spacing, 16 non-overlapping channels), testing $N \in \{4, 8, 12, 16, 20\}$ mobile TCP download users and $N$ mobile VoIP uplink users for 60 s (3 seeds per point). Fig. 2(a)–(b) plots mean VoIP one-way delay and aggregate TCP throughput with 95% CI (the bottom row, Fig. 2(c)–(d), shows the Phase 3 AP-only `B-focused` VAAA sweep discussed in Section 9.2).
+- **Setup & Metrics**: 16 APs in a 4×4 grid (50 m spacing, 16 non-overlapping channels), testing $N \in \{4, 8, 12, 16, 20\}$ mobile TCP download users and $N$ mobile VoIP uplink users for 60 s (three seeds requested, two completed for No-Agg at N=16 and N=20). Fig. 2(a)–(b) plots mean VoIP one-way delay and aggregate TCP throughput with 95% CI (the bottom row, Fig. 2(c)–(d), shows the Phase 3 AP-only `B-focused` VAAA sweep discussed in Section 9.2).
 - **Expected Outcome**: `Always-Agg` delay climbs rapidly with $N$, `No-Agg` throughput drops by half, and dynamic methods cut delay while retaining most throughput.
 
 ![Experiment B Setup](figures/slides/setup_expB_en.svg)
@@ -80,7 +80,20 @@ In Fig. 2(a)–(b), `Always-Agg` delay escalates to 12.85 ms overall while `No-A
 | Method #2 | 5.12 ± 2.37 | 208.23 ± 59.69 | 85.0% | 60.2% |
 | Four-Delay | 5.98 ± 3.03 | 209.90 ± 59.00 | 85.6% | 53.5% |
 
-*\*Pooled across all $N$ and seeds; `No-Agg` omits 2 failed runs (`N=16 seed=1`, `N=20 seed=2`), while all others have 15 complete runs.*
+*\*Pooled over completed stock runs. No-Agg has 13 runs. The other four methods have 15 each. No-Agg therefore gives less weight to the two highest loads.*
+
+#### No-Agg retries on ns-3.48
+
+Stock ns-3.48 reproduced both failures in `WifiPhyStateHelper::SwitchToRx` with the message `Invalid WifiPhy state RX`. The simulations stopped at 4.120369584 s (N=16) and 28.700025087 s (N=20). Both completed with the same RngRun after applying only the [CCA guard](../runtime/replication/cca-only.patch) from the project's Wi-Fi patch. It prevents clearing the busy indication while a reception is active. The VAAA hooks were disabled.
+
+| N | RngRun | Runtime | Mean VoIP delay (ms) | VoIP loss | TCP (Mbps) |
+|---:|---:|---|---:|---:|---:|
+| 4 | 3 | Stock control | 2.54756 | 0.500% | 63.7711 |
+| 4 | 3 | CCA-only control | 2.50542 | 0.475% | 60.6487 |
+| 16 | 1 | CCA-only retry | 6.80542 | 15.0521% | 128.317 |
+| 20 | 2 | CCA-only retry | 6.04880 | 10.3767% | 178.756 |
+
+The stock control reproduced the archived row exactly. The guard also changed that successful case, so the [three supplemental rows](../results/exp2/cca-only/test411_average.txt) are excluded from the stock table and Figure 2 confidence intervals. [Retry instructions](../results/README.md#no-agg-retries).
 
 ---
 
@@ -281,7 +294,7 @@ In Fig. 2(c)–(d), ideal `VAAA` and `VAAA-Window` produce identical results on 
 - **Method #1 (`m1`)**: Simplest periodic byte-cap rule, no MAC patch required, strong throughput in Experiment B (211.5 Mbps) and `s2a` (57.8 Mbps), but slow linear descent and prone to pinning at `1,600 B` under OBSS (`s4`).
 - **Method #2 (`m2`)**: Fastest periodic reaction, lowest mean delay in Phase 1 Experiment B (5.12 ms), and lowest voice violation rate among periodic methods in `s1`, `s2a`, and `s3` (with 100% 4K in `s1`), at the expense of severe A-MPDU churn (16,000–20,500 B).
 - **Four-Delay (`four-delay`)**: Reduces periodic A-MPDU churn by >85% versus `Method #2` without modifying ns-3, and maintains lower received-packet P95 in unprioritized Experiment B, but remains limited by the 0.25 s control loop and −3,000 B descent.
-- **VAAA Family**: Replacing periodic byte caps with per-build airtime caps achieves near-`No-Agg` latency (1.4–1.7 ms P95, 0%–0.5% >4 ms) and near-`Always-Agg` throughput in QoS-enabled `s1`, `s2a`, and `s3` under bidirectional control, while avoiding throughput collapse in `s2b` and `s4`. Under realistic AP-only control and ±3 ms talk-spurt jitter, `VAAA-Window-Practical (Refined)` delivers the lowest miss rate across `s1`, `s2a` (±3 ms), Experiment A, and all five `B-focused` loads, trading ~10%–15% TCP throughput for jitter protection.
+- **VAAA Family**: Replacing periodic byte caps with per-build airtime caps achieves near-`No-Agg` latency (1.4–1.7 ms P95, 0%–0.5% >4 ms) and near-`Always-Agg` throughput in QoS-enabled `s1`, `s2a`, and `s3` under bidirectional control, while avoiding throughput collapse in `s2b` and `s4`. Under realistic AP-only control and ±3 ms talk-spurt jitter, `VAAA-Window-Practical (Refined)` leads all five methods in `s2a` at ±3 ms. In A and at all five B loads it leads the two practical variants and Four-Delay on miss rate. Both ideal controllers have lower miss rates in A and B.
 
 ### Applicability and Limitations
 
